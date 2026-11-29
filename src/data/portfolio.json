@@ -310,28 +310,28 @@
         "url": "https://atticsstd.vercel.app/"
       },
       {
-      "image": "frontend/assets/img/pet-heist.jpg",
-      "title": "Pet Heist — Roblox Game",
-      "description": "Roblox game concept in development that mixes stealth egg-stealing with pet collection and riding. Sneak past guards to steal eggs, hatch them into pets of different rarities, and ride them to reach farther farms. Built in Roblox Studio.",
-      "url": "/pet-heist.html"
-    },
-      {
-        "image": "frontend/assets/img/3.jpg",
-        "title": "Esports Video Editing & Social Content",
-        "description": "Video editor for EVOS Street, crafting engaging short-form and long-form content optimized for YouTube and TikTok audience retention.",
-        "url": "https://youtu.be/WwLDZrngERA"
+        "image": "frontend/assets/img/pet-heist.jpg",
+        "title": "Pet Heist — Roblox Game",
+        "description": "Roblox game concept in development that mixes stealth egg-stealing with pet collection and riding. Sneak past guards to steal eggs, hatch them into pets of different rarities, and ride them to reach farther farms. Built in Roblox Studio.",
+        "url": "/pet-heist.html"
       },
       {
         "image": "frontend/assets/img/2.jpg",
-        "title": "Technical & Digital Asset Support",
-        "description": "Four months of internship experience at the Department of Youth and Sports (DISPORA), managing digital technical operations, IT support, and media asset distribution for institutional events.",
-        "url": "https://dispora.tangerangkota.go.id/"
+        "title": "Ngemakalah — Instant Makalah Maker",
+        "description": "Create a complete makalah in seconds — just enter your topic and Ngemakalah handles the structure and formatting. Fast, practical, and no hassle.",
+        "url": "https://ngemakalah.vercel.app/"
       },
       {
         "image": "frontend/assets/img/4.jpg",
         "title": "Infrastructure & Telegram Ops Bot (9Router)",
         "description": "Built a custom Node.js & PM2 remote control bot for Telegram to monitor web uptime, handle Vercel deployments, track GitHub repos, and execute git commands on-the-fly.",
         "url": "https://github.com/detonnn/Bot-telegram"
+      },
+      {
+        "image": "frontend/assets/img/3.jpg",
+        "title": "Esports Video Editing & Social Content",
+        "description": "Video editor for EVOS Street, crafting engaging short-form and long-form content optimized for YouTube and TikTok audience retention.",
+        "url": "https://youtu.be/WwLDZrngERA"
       }
     ]
   },
