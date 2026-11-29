@@ -1,20 +1,32 @@
 <template>
   <div class="chatbot-widget" :class="{ open: isOpen }" id="chatbotWidget">
+    <div v-if="isOpen && colorPickerOpen" class="chatbot-color-picker" role="group" aria-label="Pilih warna avatar">
+      <span class="chatbot-color-title">Warna avatar</span>
+      <input v-model="mascotColor" type="color" aria-label="Pilih warna avatar" />
+      <button type="button" class="chatbot-color-reset" @click="mascotColor = '#a9d64a'">Reset</button>
+    </div>
     <div
       class="chatbot-panel"
       :class="{ 'menu-open': menuOpen }"
       id="chatbotPanel"
     >
       <div class="chatbot-header">
-        <div class="chatbot-avatar">
+        <button
+          type="button"
+          class="chatbot-avatar"
+          :aria-expanded="colorPickerOpen"
+          aria-label="Ubah warna avatar"
+          @click="colorPickerOpen = !colorPickerOpen"
+        >
           <AiAgentMascot
             v-if="isOpen"
             :size="44"
             :state="mascotState"
             :show-tag="false"
             :follow-pointer="true"
+            :color="mascotColor"
           />
-        </div>
+        </button>
         <div class="chatbot-header-info">
           <strong>Dexton Assistant</strong>
           <span
@@ -754,6 +766,9 @@ export default {
       pendingReply: false,
       mascotDone: false,
       mascotDoneTimer: null,
+      mascotColor: "#a9d64a",
+      colorPickerOpen: false,
+      pendingThemeAction: null,
     };
   },
   computed: {
@@ -1013,6 +1028,11 @@ export default {
       if (sender === "bot") {
         this.playAudio("recive.mp3");
         this.flashMascotDone();
+        if (this.pendingThemeAction) {
+          const apply = this.pendingThemeAction;
+          this.pendingThemeAction = null;
+          this.$nextTick(() => setTimeout(apply, 180));
+        }
       }
       this.scrollDown();
     },
@@ -1259,6 +1279,14 @@ export default {
       }
       this.showTyping(() => this.addMessage(text, "bot"));
     },
+    detectThemeIntent(text) {
+      const l = ` ${text.toLowerCase().replace(/[^a-z0-9\s]/g, " ")} `;
+      if (!/\b(tema|theme|dark|light)\b/.test(l)) return null;
+      if (!/\b(ganti|ubah|switch|tukar|change|toggle|pindah|bikin|jadiin|pakai|set|terang|gelap|putih|hitam|on|off|mode)\b/.test(l)) return null;
+      if (/\b(gelap|dark|hitam|off)\b/.test(l)) return "dark";
+      if (/\b(terang|light|putih|on)\b/.test(l)) return "light";
+      return "toggle";
+    },
     detectAnswer(text) {
       const lower = " " + text.toLowerCase() + " ";
       const isShortGreeting =
@@ -1326,6 +1354,26 @@ export default {
     },
     // ponytail: helper — cuma balas bot, tanpa add user msg (dipakai buat queue spam)
     async _replyBot(displayText, forcedAnswerKey) {
+      const themeIntent = this.detectThemeIntent(displayText);
+      if (themeIntent) {
+        const isLight = document.body.classList.contains("light-theme");
+        const wantLight =
+          themeIntent === "toggle" ? !isLight : themeIntent === "light";
+        this.pendingThemeAction = () => {
+          if (
+            document.body.classList.contains("light-theme") !== wantLight &&
+            typeof window.toggleThemeWithWipe === "function"
+          )
+            window.toggleThemeWithWipe();
+        };
+        this.showTyping(() =>
+          this.addMessage(
+            `Oke, tema ${wantLight ? "terang" : "gelap"} aku aktifin ya!`,
+            "bot",
+          ),
+        );
+        return;
+      }
       if (!forcedAnswerKey) {
         if (this.isVisitorAsk(displayText)) {
           this.replyVisitor();
@@ -1649,6 +1697,59 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+.chatbot-color-picker {
+  position: absolute;
+  right: calc(100% + 12px);
+  bottom: 74px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: #000000;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+.chatbot-color-title {
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--text-dim, #a1a1aa);
+}
+.chatbot-color-picker input[type="color"] {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+}
+.chatbot-color-reset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text, #fafafa);
+  padding: 6px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+body.light-theme .chatbot-color-picker {
+  background: #ffffff;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.12);
+}
+@media (max-width: 480px) {
+  .chatbot-color-picker {
+    right: 0;
+    bottom: calc(100% + 12px);
+  }
 }
 .chatbot-body {
   position: relative;

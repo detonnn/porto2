@@ -1,5 +1,5 @@
 <template>
-  <div class="frog-mascot" :class="className" :style="wrapStyle">
+  <div class="frog-mascot" :class="[className, { 'frog-mascot--dark': darkTone }]" :style="wrapStyle">
     <svg
       v-if="failed"
       viewBox="0 0 200 200"
@@ -9,7 +9,7 @@
     >
       <path
         d="M100 170 C58 170 24 160 24 126 C24 104 33 92 44 85 C38 63 50 40 70 40 C86 40 95 50 100 57 C105 50 114 40 130 40 C150 40 162 63 156 85 C167 92 176 104 176 126 C176 160 142 170 100 170 Z"
-        fill="#a9d64a"
+        :fill="props.color"
       />
       <ellipse cx="70" cy="70" rx="8" ry="14" fill="#0a0c09" />
       <ellipse cx="130" cy="70" rx="8" ry="14" fill="#0a0c09" />
@@ -56,6 +56,7 @@ const props = defineProps({
   statusLabels: { type: Object, default: () => ({}) },
   animate: { type: Boolean, default: true },
   followPointer: { type: Boolean, default: false },
+  color: { type: String, default: "#a9d64a" },
   className: { type: String, default: "" },
 });
 
@@ -66,6 +67,8 @@ const DEFAULT_STATUS = {
   done: null,
   limit: null,
 };
+
+const DEFAULT_COLOR = "#a9d64a";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const smooth = (a, b, v) => {
@@ -119,9 +122,10 @@ function hit(origin, dir) {
 let shared = null;
 
 function build() {
-  const top = new THREE.Color("#e4f78c");
-  const mid = new THREE.Color("#a9d64a");
-  const low = new THREE.Color("#5f9a24");
+  const white3d = new THREE.Color("#ffffff");
+  const top = white3d.clone();
+  const mid = white3d.clone().multiplyScalar(0.72);
+  const low = white3d.clone().multiplyScalar(0.38);
 
   const centre = new THREE.Vector3(0, 0.1, 0);
   const body = new THREE.SphereGeometry(1, 128, 96);
@@ -325,7 +329,7 @@ function mountFrog(canvas, initial) {
     clearcoat: 0.12,
     clearcoatRoughness: 0.6,
     sheen: 0.9,
-    sheenColor: new THREE.Color("#eefcb4"),
+    sheenColor: new THREE.Color("#ffffff"),
     sheenRoughness: 0.75,
   });
   const ink = new THREE.MeshPhysicalMaterial({ color: "#0a0c09", roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 });
@@ -466,6 +470,8 @@ function mountFrog(canvas, initial) {
   let lastDraw = 0;
   const grey = new THREE.Color("#c8d0c8");
   const white = new THREE.Color("#ffffff");
+  const tint = new THREE.Color();
+  let tintValue = null;
 
   const target = (t) => {
     const state = activeState();
@@ -480,7 +486,7 @@ function mountFrog(canvas, initial) {
         p.lookX = aim.eyeX * 0.026;
         p.lookY = aim.eyeY * 0.02;
       } else {
-        if (t > gaze.at) gaze = { x: (Math.random() - 0.5) * 0.036, y: (Math.random() - 0.5) * 0.022, at: t + 1.6 + Math.random() * 2.6 };
+        if (t > gaze.at) gaze = { x: (Math.random() - 0.5) * 0.08, y: (Math.random() - 0.5) * 0.045, at: t + 0.9 + Math.random() * 1.6 };
         p.lookX = gaze.x;
         p.lookY = gaze.y;
       }
@@ -489,6 +495,10 @@ function mountFrog(canvas, initial) {
       p.sx = 1 - 0.012 * breath;
       p.tilt = 0.02 * Math.sin(t * 0.7);
       p.yaw = 0.06 * Math.sin(t * 0.45);
+      if (!(options.followPointer && pointer)) {
+        p.yaw += gaze.x * 2.2;
+        p.tilt += gaze.y * 0.6;
+      }
       if (state === "done") {
         const open = since >= 3;
         p.happy = open ? 0 : 1;
@@ -581,7 +591,11 @@ function mountFrog(canvas, initial) {
     shadow.scale.setScalar(1 - lift * 0.4);
     shade.opacity = 1 - lift * 0.65;
 
-    skin.color.copy(white).lerp(grey, p.gloom * 0.8);
+    if (tintValue !== options.color) {
+      tint.set(options.color || DEFAULT_COLOR);
+      tintValue = options.color;
+    }
+    skin.color.copy(tint).lerp(grey, p.gloom * 0.8);
     skin.sheen = 0.9 * (1 - p.gloom * 0.6);
 
     for (const eye of eyes) {
@@ -711,6 +725,7 @@ function mountFrog(canvas, initial) {
   observer?.observe(canvas);
 
   const onPointer = (event) => {
+    if (event.pointerType === "touch") return;
     const box = scope.getBoundingClientRect();
     const x = (event.clientX - (box.left + box.width / 2)) / box.width;
     const y = (box.top + box.height / 2 - event.clientY) / box.height;
@@ -763,6 +778,14 @@ watch(status, (v) => {
   if (v) shownStatus.value = v;
 });
 const shimmer = computed(() => props.state === "thinking" || props.state === "working");
+const darkTone = computed(() => {
+  const hex = props.color?.replace("#", "") || "";
+  if (hex.length !== 6) return false;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 110;
+});
 const font = computed(() => clamp(props.size * 0.11, 12, 36));
 const wrapStyle = computed(() => ({ width: `${props.size}px`, maxWidth: "100%" }));
 const ariaLabel = computed(() => `${props.name}${status.value ? `, ${status.value}` : ""}`);
@@ -797,6 +820,7 @@ onMounted(() => {
       state: props.state,
       animate: props.animate,
       followPointer: props.followPointer,
+      color: props.color,
     });
   } catch {
     handle = null;
@@ -819,13 +843,14 @@ onMounted(() => {
 });
 onBeforeUnmount(() => cleanup());
 watch(
-  () => [props.state, props.animate, props.followPointer],
+  () => [props.state, props.animate, props.followPointer, props.color],
   () => {
     if (handleRef.value) {
       handleRef.value.update({
         state: props.state,
         animate: props.animate,
         followPointer: props.followPointer,
+        color: props.color,
       });
     }
   },
@@ -861,6 +886,13 @@ watch(
   aspect-ratio: 1 / 1;
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5))
     drop-shadow(0 0 7px rgba(255, 255, 255, 0.14));
+}
+.frog-mascot--dark::before {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.45) 0%, rgba(255, 255, 255, 0.14) 48%, transparent 72%);
+}
+.frog-mascot--dark .frog-mascot-canvas {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85))
+    drop-shadow(0 0 3px rgba(255, 255, 255, 0.85));
 }
 @keyframes frog-mascot-shimmer {
   0% { background-position: 100% 50%; }
@@ -930,6 +962,15 @@ body.light-theme .frog-mascot::before {
 html.light-theme .frog-mascot-canvas,
 body.light-theme .frog-mascot-canvas {
   filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
+}
+html.light-theme .frog-mascot--dark::before,
+body.light-theme .frog-mascot--dark::before {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.22) 0%, rgba(0, 0, 0, 0.07) 48%, transparent 72%);
+}
+html.light-theme .frog-mascot--dark .frog-mascot-canvas,
+body.light-theme .frog-mascot--dark .frog-mascot-canvas {
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7))
+    drop-shadow(0 0 3px rgba(255, 255, 255, 0.6));
 }
 html.light-theme .frog-mascot-pill,
 body.light-theme .frog-mascot-pill {
