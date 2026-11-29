@@ -445,7 +445,6 @@ function mountFrog(canvas, initial) {
   const start = performance.now() / 1000;
   let last = start;
   let raf = 0;
-  let visible = true;
   let stateSince = 0;
   let lastState = options.state;
   let pose = rest();
@@ -649,7 +648,6 @@ function mountFrog(canvas, initial) {
 
   const tick = (now) => {
     raf = 0;
-    if (!visible) return;
     const t = now / 1000 - start;
     if (!moving()) {
       pose = rest();
@@ -684,8 +682,7 @@ function mountFrog(canvas, initial) {
     typeof IntersectionObserver === "undefined"
       ? null
       : new IntersectionObserver((entries) => {
-          visible = !!entries[entries.length - 1]?.isIntersecting;
-          if (visible) {
+          if (entries[entries.length - 1]?.isIntersecting) {
             last = performance.now() / 1000;
             schedule();
           }
@@ -773,11 +770,16 @@ let cleanup = () => {};
 onMounted(() => {
   const canvas = canvasRef.value;
   if (!canvas) return;
-  const handle = mountFrog(canvas, {
-    state: props.state,
-    animate: props.animate,
-    followPointer: props.followPointer,
-  });
+  let handle = null;
+  try {
+    handle = mountFrog(canvas, {
+      state: props.state,
+      animate: props.animate,
+      followPointer: props.followPointer,
+    });
+  } catch {
+    handle = null;
+  }
   if (!handle) {
     failed.value = true;
     return;

@@ -721,6 +721,7 @@ const KEYWORD_MAP = [
 
 export default {
   name: "AiAssistant",
+  components: { AiAgentMascot },
   data() {
     return {
       isOpen: false,
