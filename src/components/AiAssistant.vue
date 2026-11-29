@@ -1241,6 +1241,8 @@ export default {
     },
     detectAnswer(text) {
       const lower = " " + text.toLowerCase() + " ";
+      const isShortGreeting =
+        text.trim().split(/\s+/).length <= 3 && !text.includes("?");
       const isWhatsapp =
         /\bwa\b/.test(lower) ||
         lower.includes("whatsapp") ||
@@ -1263,6 +1265,7 @@ export default {
       let best = null;
       let bestScore = 0;
       for (const entry of KEYWORD_MAP) {
+        if (entry.answer === "ansGreeting" && !isShortGreeting) continue;
         let score = 0;
         for (const k of entry.keys) if (lower.includes(k)) score += k.length;
         if (score > bestScore) {
