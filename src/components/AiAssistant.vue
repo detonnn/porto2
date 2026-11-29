@@ -919,10 +919,16 @@ export default {
       if (!this.isOpen || !this.chatInitialized || this.hasSentIdle) return;
       this.idleTimer = setTimeout(() => {
         this.showIdleMessage();
-      }, 7000);
+      }, 30000);
     },
     showIdleMessage() {
-      if (!this.isOpen || this.typing || this.pendingReply || this.hasSentIdle)
+      if (
+        !this.isOpen ||
+        this.typing ||
+        this.pendingReply ||
+        this.hasSentIdle ||
+        this.inputText.trim()
+      )
         return;
       const idleMessages = [
         "Masih di situ kan? Ada yang mau ditanyain lagi gak nih?",
