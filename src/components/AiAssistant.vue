@@ -255,6 +255,8 @@ import {
 } from "./musicPlayer";
 import { unlockAudioContext } from "../utils/audio";
 
+const USE_AI_FALLBACK = true;
+
 const CONTACT_LINKS = {
   instagram: {
     label: "Buka Instagram",
@@ -1294,7 +1296,7 @@ export default {
       }
     },
     // ponytail: helper — cuma balas bot, tanpa add user msg (dipakai buat queue spam)
-    _replyBot(displayText, forcedAnswerKey) {
+    async _replyBot(displayText, forcedAnswerKey) {
       if (!forcedAnswerKey) {
         if (this.isVisitorAsk(displayText)) {
           this.replyVisitor();
@@ -1346,13 +1348,74 @@ export default {
         });
       } else {
         const links = this.detectContactLinks(displayText);
-        this.showTyping(() =>
-          this.addMessage(
-            ANSWERS.fallbackHelp,
-            "bot",
-            links.length ? links : null,
-          ),
-        );
+        const fallback = () =>
+          this.showTyping(() =>
+            this.addMessage(
+              ANSWERS.fallbackHelp,
+              "bot",
+              links.length ? links : null,
+            ),
+          );
+        if (!USE_AI_FALLBACK) {
+          fallback();
+          return;
+        }
+        const skipKeys = new Set([
+          "greeting",
+          "ansGreeting",
+          "ansThanks",
+          "ansBotId",
+          "ansFavAsk",
+          "ansTestimonial",
+          "ansServices",
+          "ansPortfolio",
+          "ansAbout",
+          "ansContact",
+          "ansSkills",
+          "ansQualification",
+          "ansGithub",
+          "ansHome",
+          "fallbackHelp",
+        ]);
+        const context = Object.entries(ANSWERS)
+          .filter(
+            ([key, value]) =>
+              typeof value === "string" &&
+              !key.startsWith("ansMusic") &&
+              !skipKeys.has(key),
+          )
+          .map(([, value]) =>
+            value.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+          )
+          .join("\n")
+          .slice(0, 6000);
+        this.pendingReply = true;
+        let reply = null;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        try {
+          const res = await fetch("/api/ask", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              message: displayText.slice(0, 300),
+              context,
+            }),
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error("ask API " + res.status);
+          const data = await res.json();
+          const text =
+            typeof data.reply === "string" ? data.reply.trim().slice(0, 600) : "";
+          if (text) reply = text;
+        } catch {
+          // error mentah jangan sampai ke user — pakai jawaban lama
+        } finally {
+          this.pendingReply = false;
+          clearTimeout(timer);
+        }
+        if (reply) this.showTyping(() => this.addMessage(reply, "bot"));
+        else fallback();
       }
     },
     handleUserInput(displayText, forcedAnswerKey) {
