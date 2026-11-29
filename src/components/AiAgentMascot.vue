@@ -286,6 +286,7 @@ const swarmPath = (t, i, out) => {
 // ---------------------------------------------------------------- mount
 
 function mountFrog(canvas, initial) {
+  const scope = canvas.closest(".chatbot-widget") || canvas;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
@@ -447,6 +448,10 @@ function mountFrog(canvas, initial) {
   let raf = 0;
   let stateSince = 0;
   let lastState = options.state;
+  const MOODS = ["thinking", "working", "done"];
+  let mood = "idle";
+  let moodUntil = 2.5 + Math.random() * 3;
+  const activeState = () => (options.state === "idle" ? mood : options.state);
   let pose = rest();
   dress(pose, options.state);
   let from = null;
@@ -463,7 +468,7 @@ function mountFrog(canvas, initial) {
   const white = new THREE.Color("#ffffff");
 
   const target = (t) => {
-    const state = options.state;
+    const state = activeState();
     const since = t - stateSince;
     const p = rest();
     dress(p, state);
@@ -540,11 +545,12 @@ function mountFrog(canvas, initial) {
   };
 
   const step = (t, dt) => {
-    if (options.state !== lastState) {
+    const state = activeState();
+    if (state !== lastState) {
       from = { ...pose };
       blendAt = t;
       stateSince = t;
-      lastState = options.state;
+      lastState = state;
     }
     const pt = options.followPointer ? pointer : null;
     const ke = 1 - Math.exp(-dt * 12);
@@ -657,16 +663,31 @@ function mountFrog(canvas, initial) {
       renderer.render(scene, camera);
       return;
     }
+    const state = activeState();
     const since = t - stateSince;
     const calm =
       !pointer &&
       !from &&
-      (options.state === "idle" || (options.state === "done" && since > 4) || options.state === "thinking");
+      (state === "idle" || (state === "done" && since > 4) || state === "thinking");
     if (now - lastDraw < (calm ? 1000 / 30 : 1000 / 60) - 1) {
       raf = requestAnimationFrame(tick);
       return;
     }
     lastDraw = now;
+    if (options.state === "idle") {
+      if (t >= moodUntil) {
+        if (mood === "idle") {
+          mood = MOODS[Math.floor(Math.random() * MOODS.length)];
+          moodUntil = t + 1.8 + Math.random() * 1.2;
+        } else {
+          mood = "idle";
+          moodUntil = t + 3 + Math.random() * 4;
+        }
+      }
+    } else {
+      mood = "idle";
+      moodUntil = t + 2.5 + Math.random() * 3;
+    }
     const dt = Math.min(0.1, Math.max(0, now / 1000 - last));
     last = now / 1000;
     step(t, dt);
@@ -690,7 +711,7 @@ function mountFrog(canvas, initial) {
   observer?.observe(canvas);
 
   const onPointer = (event) => {
-    const box = canvas.getBoundingClientRect();
+    const box = scope.getBoundingClientRect();
     const x = (event.clientX - (box.left + box.width / 2)) / box.width;
     const y = (box.top + box.height / 2 - event.clientY) / box.height;
     pointer = { x: clamp(x * 1.6, -1, 1), y: clamp(y * 1.6, -1, 1) };
@@ -699,8 +720,8 @@ function mountFrog(canvas, initial) {
     pointer = null;
   };
   const onMotion = () => schedule();
-  window.addEventListener("pointermove", onPointer, { passive: true });
-  document.documentElement.addEventListener("pointerleave", onLeave);
+  scope.addEventListener("pointermove", onPointer, { passive: true });
+  scope.addEventListener("pointerleave", onLeave);
   motion?.addEventListener("change", onMotion);
   schedule();
 
@@ -717,8 +738,8 @@ function mountFrog(canvas, initial) {
     destroy() {
       cancelAnimationFrame(raf);
       observer?.disconnect();
-      window.removeEventListener("pointermove", onPointer);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
+      scope.removeEventListener("pointermove", onPointer);
+      scope.removeEventListener("pointerleave", onLeave);
       motion?.removeEventListener("change", onMotion);
       for (const m of [skin, ink, frame, glass, pearl, water, wing, bug, shade]) m.dispose();
       shadowPlane.dispose();
@@ -813,14 +834,33 @@ watch(
 
 <style scoped>
 .frog-mascot {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
 }
+.frog-mascot::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 94%;
+  height: 94%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 48%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
 .frog-mascot-canvas {
+  position: relative;
+  z-index: 1;
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5))
+    drop-shadow(0 0 7px rgba(255, 255, 255, 0.14));
 }
 @keyframes frog-mascot-shimmer {
   0% { background-position: 100% 50%; }
@@ -882,6 +922,14 @@ watch(
 }
 .frog-mascot-status.frog-mascot-shimmer {
   color: transparent;
+}
+html.light-theme .frog-mascot::before,
+body.light-theme .frog-mascot::before {
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.04) 50%, transparent 72%);
+}
+html.light-theme .frog-mascot-canvas,
+body.light-theme .frog-mascot-canvas {
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.28));
 }
 html.light-theme .frog-mascot-pill,
 body.light-theme .frog-mascot-pill {
