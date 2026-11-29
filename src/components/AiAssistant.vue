@@ -7,12 +7,12 @@
     >
       <div class="chatbot-header">
         <div class="chatbot-avatar">
-          <img
+          <AiAgentMascot
             v-if="isOpen"
-            src="/frontend/assets/img/raccon.gif"
-            class="chatbot-avatar-img"
-            alt="Assistant"
-            decoding="async"
+            :size="44"
+            :state="mascotState"
+            :show-tag="false"
+            :follow-pointer="true"
           />
         </div>
         <div class="chatbot-header-info">
@@ -254,6 +254,7 @@ import {
   onTrackEnded,
 } from "./musicPlayer";
 import { unlockAudioContext } from "../utils/audio";
+import AiAgentMascot from "./AiAgentMascot.vue";
 
 const USE_AI_FALLBACK = true;
 
@@ -750,9 +751,18 @@ export default {
       isOnline: false,
       offlineTimer: null,
       pendingReply: false,
+      mascotDone: false,
+      mascotDoneTimer: null,
     };
   },
   computed: {
+    mascotState() {
+      if (this.warnPending) return "limit";
+      if (this.pendingReply) return "working";
+      if (this.typing) return "thinking";
+      if (this.mascotDone) return "done";
+      return "idle";
+    },
     showQuick() {
       return !this.historyView && this.chatInitialized;
     },
@@ -834,6 +844,7 @@ export default {
     clearTimeout(this.offlineTimer);
     clearTimeout(this.idleTimer);
     clearTimeout(this.typingTimer);
+    clearTimeout(this.mascotDoneTimer);
     if (this.stopListenEnded) this.stopListenEnded();
     if (this._unlockAll) {
       ["click", "touchstart", "keydown", "pointerdown"].forEach((evt) =>
@@ -1000,8 +1011,16 @@ export default {
       // Sound effect hanya untuk pesan bot yang sudah selesai (bukan saat typing)
       if (sender === "bot") {
         this.playAudio("recive.mp3");
+        this.flashMascotDone();
       }
       this.scrollDown();
+    },
+    flashMascotDone() {
+      this.mascotDone = true;
+      clearTimeout(this.mascotDoneTimer);
+      this.mascotDoneTimer = setTimeout(() => {
+        this.mascotDone = false;
+      }, 1800);
     },
     playAudio(fileName) {
       const key = fileName.split(".")[0].toLowerCase();
@@ -1621,6 +1640,14 @@ export default {
 .chatbot-header {
   position: relative;
   z-index: 5;
+}
+.chatbot-avatar {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .chatbot-body {
   position: relative;
