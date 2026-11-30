@@ -44,14 +44,14 @@ export default {
       this.weeks.forEach((week) => week.forEach((date) => {
         if (!date) return;
         const original = (this.byDate[date] && this.byDate[date].level) || 0;
-        const initial = Math.min(5, original + this.gameLevel);
+        const initial = Math.min(10, original + this.gameLevel);
         cellLevels.set(date, initial);
         const rect = document.getElementById('gh-cell-' + date);
-        if (rect) rect.setAttribute('fill', colors['level' + initial]);
+        if (rect) { if (initial === 10) rect.classList.add('gh-cell-rainbow'); else { rect.classList.remove('gh-cell-rainbow'); rect.setAttribute('fill', colors['level' + initial]); } }
       }));
       this._cellLevels = cellLevels;
-      let isDouble = this.gameLevel >= 4 && this.gameLevel < 5;
-      const isFive = this.gameLevel === 5;
+      let isDouble = this.gameLevel >= 4 && this.gameLevel < 10;
+      const isFive = this.gameLevel === 10;
       let players;
       if (isFive) players = [{ x: width/2-40, y: height-25, width:30, height:20, speed:2, direction:1, color:space.ship },{ x: width/2+10, y: height-25, width:30, height:20, speed:2.6, direction:-1, color:space.ship },{ x: width/2-70, y: height-25, width:30, height:20, speed:1.8, direction:1, color:space.ship },{ x: width/2+40, y: height-25, width:30, height:20, speed:2.4, direction:-1, color:space.ship },{ x: width/2-105, y: height-25, width:30, height:20, speed:2.2, direction:1, color:space.ship }];
       else if (isDouble) players = [{ x: width/2-40, y: height-25, width:30, height:20, speed:2, direction:1, color:space.ship },{ x: width/2+10, y: height-25, width:30, height:20, speed:2.6, direction:-1, color:space.ship }];
@@ -94,18 +94,18 @@ export default {
       const explode = (x, y, color) => { for (let i = 0; i < 12; i++) { const angle = Math.random()*Math.PI*2, speed = Math.random()*2.5+1.2; particles.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, color, size: Math.random()*2+1, alpha: 1, life: 0, maxLife: Math.random()*15+15 }); } };
       const resetBoard = (isLevelUp = false) => {
         if (isLevelUp) {
-          const prevLevel = this.gameLevel; const newLevel = Math.min(5, prevLevel + 1);
+          const prevLevel = this.gameLevel; const newLevel = Math.min(10, prevLevel + 1);
           this.$emit('level-up', newLevel); this.$emit('achievement', `Level ${newLevel} — Achievement Unlocked!`); playSfx('level'); setTimeout(() => this.$emit('achievement',''),2200);
           if (prevLevel < 4 && newLevel >= 4 && players.length === 1) players.push({ x: width/2+10, y: height-25, width:30, height:20, speed:2.6, direction:-1, color:space.ship });
-          if (newLevel === 5 && players.length < 5) { while (players.length < 5) { const idx = players.length; const xOffsets = [-40,10,-70,40,-105]; const speeds = [2,2.6,1.8,2.4,2.2]; const dirs = [1,-1,1,-1,1]; players.push({ x: width/2+xOffsets[idx], y: height-25, width:30, height:20, speed:speeds[idx], direction:dirs[idx], color:space.ship }); } }
+          if (newLevel === 10 && players.length < 5) { while (players.length < 5) { const idx = players.length; const xOffsets = [-40,10,-70,40,-105]; const speeds = [2,2.6,1.8,2.4,2.2]; const dirs = [1,-1,1,-1,1]; players.push({ x: width/2+xOffsets[idx], y: height-25, width:30, height:20, speed:speeds[idx], direction:dirs[idx], color:space.ship }); } }
         }
         this.weeks.forEach((week) => week.forEach((date) => {
           if (!date) return; const originalLevel = (this.byDate[date] && this.byDate[date].level) || 0;
-          const curLevel = this.gameLevel; const useLevel = isLevelUp ? Math.min(5, originalLevel + curLevel + 1) : originalLevel + curLevel;
+          const curLevel = this.gameLevel; const useLevel = isLevelUp ? Math.min(10, originalLevel + curLevel + 1) : originalLevel + curLevel;
           // use emitted level if levelUp just happened — parent updates prop async, approximate
           cellLevels.set(date, useLevel);
           const rect = document.getElementById('gh-cell-' + date);
-          if (rect) { rect.setAttribute('fill', colors['level' + useLevel]); rect.style.opacity='1'; rect.style.pointerEvents='auto'; }
+          if (rect) { if (useLevel === 10) rect.classList.add('gh-cell-rainbow'); else { rect.classList.remove('gh-cell-rainbow'); rect.setAttribute('fill', colors['level' + useLevel]); } rect.style.opacity='1'; rect.style.pointerEvents='auto'; }
         }));
       };
       const update = () => {
@@ -123,7 +123,7 @@ export default {
           for(let wi=Math.max(0,wiCenter-1); wi<=Math.min(this.weeks.length-1,wiCenter+1); wi++){
             const week=this.weeks[wi];
             week.forEach((date,di)=>{ if(!date) return; const cur=cellLevels.get(date)||0; if(cur===0) return; const cellX=wi*step, cellY=this.monthLabelHeight+di*step;
-              if(bullet.x<cellX+cellSize && bullet.x+bullet.width>cellX && bullet.y<cellY+cellSize && bullet.y+bullet.height>cellY){ bullets.splice(bulletIdx,1); const newLevel=cur-1; cellLevels.set(date,newLevel); const rect=document.getElementById('gh-cell-'+date); if(rect) rect.setAttribute('fill',colors['level'+newLevel]); explode(cellX+cellSize/2,cellY+cellSize/2,colors['level'+cur]); playSfx('shoot'); }});
+              if(bullet.x<cellX+cellSize && bullet.x+bullet.width>cellX && bullet.y<cellY+cellSize && bullet.y+bullet.height>cellY){ bullets.splice(bulletIdx,1); const newLevel=cur-1; cellLevels.set(date,newLevel); const rect=document.getElementById('gh-cell-'+date); if(rect){ if(newLevel===10) rect.classList.add('gh-cell-rainbow'); else {rect.classList.remove('gh-cell-rainbow'); rect.setAttribute('fill',colors['level'+newLevel]);}} explode(cellX+cellSize/2,cellY+cellSize/2,cur===10?'#ff0055':colors['level'+cur]); playSfx('shoot'); }});
           }
         });
       };
@@ -143,7 +143,7 @@ export default {
       const box=this._scrollBox; if(box){ if(this._onTouchMove) box.removeEventListener('touchmove',this._onTouchMove); if(this._onTouchEnd) box.removeEventListener('touchend',this._onTouchEnd); }
       this._gameCanvas=null; this._onMouseEnter=null; this._onMouseMove=null; this._onMouseLeave=null; this._onTouchMove=null; this._onTouchEnd=null;
       if(this._sfx) Object.values(this._sfx).forEach(a=>{a.pause();a.currentTime=0}); this._sfx=null;
-      this.weeks.forEach((week)=>week.forEach((date)=>{ if(!date) return; const rect=document.getElementById('gh-cell-'+date); if(rect){ rect.style.opacity='1'; rect.style.pointerEvents='auto'; const lvl=(this.byDate[date]&&this.byDate[date].level)||0; rect.setAttribute('fill',this.colors['level'+lvl]); } }));
+      this.weeks.forEach((week)=>week.forEach((date)=>{ if(!date) return; const rect=document.getElementById('gh-cell-'+date); if(rect){ rect.classList.remove('gh-cell-rainbow'); rect.style.opacity='1'; rect.style.pointerEvents='auto'; const lvl=(this.byDate[date]&&this.byDate[date].level)||0; rect.setAttribute('fill',this.colors['level'+lvl]); } }));
       this._cellLevels=null; this._players=null;
     }
   }

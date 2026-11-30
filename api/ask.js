@@ -13,7 +13,7 @@ const STOP = new Set(['yang', 'apa', 'dexton', 'siapa', 'dan', 'di', 'ke', 'ini'
 function rateLimited(ip) {
   const now = Date.now();
   const last = _rl.get(ip) || 0;
-  if (now - last < 1500) return true;
+  if (now - last < 5000) return true;
   _rl.set(ip, now);
   if (_rl.size > 500) {
     for (const [k, v] of _rl) if (now - v > 60000) _rl.delete(k);

@@ -1425,11 +1425,14 @@ export default {
         });
       } else {
         const links = this.detectContactLinks(displayText);
-        const say = (text) =>
+        const fallback = () =>
           this.showTyping(() =>
-            this.addMessage(text, "bot", links.length ? links : null),
+            this.addMessage(
+              ANSWERS.fallbackHelp,
+              "bot",
+              links.length ? links : null,
+            ),
           );
-        const fallback = () => say(ANSWERS.fallbackHelp);
         if (!USE_AI_FALLBACK) {
           fallback();
           return;
@@ -1465,7 +1468,6 @@ export default {
           .slice(0, 6000);
         this.pendingReply = true;
         let reply = null;
-        let askStatus = 0;
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 9000);
         try {
@@ -1478,10 +1480,7 @@ export default {
             }),
             signal: controller.signal,
           });
-          if (!res.ok) {
-            askStatus = res.status;
-            throw new Error("ask API " + res.status);
-          }
+          if (!res.ok) throw new Error("ask API " + res.status);
           const data = await res.json();
           const text =
             typeof data.reply === "string" ? data.reply.trim().slice(0, 600) : "";
@@ -1492,15 +1491,50 @@ export default {
           this.pendingReply = false;
           clearTimeout(timer);
         }
-        if (reply) say(reply);
-        else if (askStatus === 429)
-          say("Santai sebentar ya, aku lagi kehabisan jatah jawab AI. Coba lagi beberapa detik, atau tanya topik portfolio biar aku jawab langsung.");
-        else
-          say("AI-nya lagi gangguan sebentar. Coba lagi ya, atau tanya topik portfolio biar aku jawab langsung.");
+        if (reply) this.showTyping(() => this.addMessage(reply, "bot"));
+        else fallback();
       }
     },
     handleUserInput(displayText, forcedAnswerKey) {
       if (!displayText || !displayText.trim()) return;
+      if (displayText.toLowerCase().includes("beton")) {
+        this.addMessage(displayText, "user");
+        this.playAudio("send.mp3");
+        this.saveHistoryEntry(displayText);
+        this.inputText = "";
+        this.$nextTick(() => {
+          const el = this.$refs.input;
+          if (el) el.style.height = "auto";
+        });
+        this.closeMenu();
+
+        let alreadyClaimed = false;
+        try {
+          alreadyClaimed = localStorage.getItem("gh_secret_beton_used") === "1";
+        } catch (e) {}
+
+        if (alreadyClaimed) {
+          this.showTyping(() => {
+            this.addMessage(
+              'Secret key "BETON" sudah pernah kamu klaim sebelumnya! Cuma bisa dipakai 1x saja ya 😉',
+              "bot",
+            );
+          });
+        } else {
+          try {
+            localStorage.setItem("gh_secret_beton_used", "1");
+            localStorage.setItem("gh_gameLevel", "10");
+          } catch (e) {}
+          this.showTyping(() => {
+            this.addMessage(
+              'WAAH! Secret key "BETON" ditemukan! Selamat, kamu resmi naik ke LEVEL 10 RGB RAINBOW di GitHub Contributions! 🔥🌈',
+              "bot",
+            );
+            window.dispatchEvent(new CustomEvent("set-github-level-10"));
+          });
+        }
+        return;
+      }
       const now = Date.now();
       this.spamTimes = this.spamTimes.filter((t) => now - t < 3000);
       this.spamTimes.push(now);
