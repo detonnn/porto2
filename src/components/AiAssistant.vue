@@ -2,8 +2,8 @@
   <div class="chatbot-widget" :class="{ open: isOpen }" id="chatbotWidget">
     <div v-if="isOpen && colorPickerOpen" class="chatbot-color-picker" role="group" aria-label="Pilih warna avatar">
       <span class="chatbot-color-title">Warna avatar</span>
-      <input v-model="mascotColor" type="color" aria-label="Pilih warna avatar" />
-      <button type="button" class="chatbot-color-reset" @click="mascotColor = '#a9d64a'">Reset</button>
+      <input v-model="mascotColor" type="color" aria-label="Pilih warna avatar" @change="colorPickerOpen = false" />
+      <button type="button" class="chatbot-color-reset" @click="mascotColor = '#a9d64a'; colorPickerOpen = false">Reset</button>
     </div>
     <div
       class="chatbot-panel"
@@ -316,6 +316,24 @@ const QUICK_REPLIES = [
     label: "Cara Kontak?",
     send: "Kasih tau cara kontak dong",
     answer: "ans4",
+  },
+  {
+    key: "q5",
+    label: "Jagoannya apa aja?",
+    send: "Skill apa aja?",
+    answer: "ans2",
+  },
+  {
+    key: "q6",
+    label: "Kata klien gimana?",
+    send: "Review klien dong",
+    answer: "ansTestimonial",
+  },
+  {
+    key: "q7",
+    label: "Hobinya apa?",
+    send: "Hobi dan favorit apa?",
+    answer: "ansFav",
   },
 ];
 
@@ -766,7 +784,13 @@ export default {
       pendingReply: false,
       mascotDone: false,
       mascotDoneTimer: null,
-      mascotColor: "#a9d64a",
+      mascotColor: (() => {
+        try {
+          return localStorage.getItem("porto2_avatar_color") || "#a9d64a";
+        } catch {
+          return "#a9d64a";
+        }
+      })(),
       colorPickerOpen: false,
       pendingThemeAction: null,
     };
@@ -790,6 +814,13 @@ export default {
     },
     currentTrack() {
       return musicState.currentTrack;
+    },
+  },
+  watch: {
+    mascotColor(value) {
+      try {
+        localStorage.setItem("porto2_avatar_color", value);
+      } catch {}
     },
   },
   mounted() {
@@ -878,6 +909,13 @@ export default {
         !e.target.closest(".chatbot-react-bar")
       )
         this.activeReact = null;
+      if (
+        this.colorPickerOpen &&
+        e.target.closest &&
+        !e.target.closest(".chatbot-color-picker") &&
+        !e.target.closest(".chatbot-avatar")
+      )
+        this.colorPickerOpen = false;
       // Klik tombol ganti tema jangan nutup widget assistant
       if (e.target.closest && e.target.closest("#theme-button")) return;
       if (this.isOpen && !this.$el.contains(e.target)) this.closeChat();

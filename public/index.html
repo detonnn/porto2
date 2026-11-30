@@ -81,18 +81,22 @@
     </style>
     <script>
       try {
-        if (localStorage.getItem("selected-theme") === "light")
+        if (localStorage.getItem("selected-theme") !== "dark")
           document.documentElement.classList.add("light-theme");
-      } catch (e) {}
+      } catch (e) {
+        document.documentElement.classList.add("light-theme");
+      }
     </script>
     <title>Ibnu Dexton | Personal Portfolio</title>
   </head>
   <body>
     <script>
       try {
-        if (localStorage.getItem("selected-theme") === "light")
+        if (localStorage.getItem("selected-theme") !== "dark")
           document.body && document.body.classList.add("light-theme");
-      } catch (e) {}
+      } catch (e) {
+        document.body && document.body.classList.add("light-theme");
+      }
     </script>
 
     <div id="app-loader">

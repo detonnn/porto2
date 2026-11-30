@@ -152,7 +152,7 @@ function applyTheme(isLight) {
 }
 let selectedTheme;
 try { selectedTheme = localStorage.getItem("selected-theme"); } catch(e) { selectedTheme = null; }
-applyTheme(selectedTheme === "light");
+applyTheme(selectedTheme !== "dark");
 const syncHidden = () => document.documentElement.classList.toggle("is-hidden", document.hidden);
 syncHidden();
 document.addEventListener("visibilitychange", syncHidden);
