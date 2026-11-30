@@ -19,11 +19,12 @@
           @click="colorPickerOpen = !colorPickerOpen"
         >
           <AiAgentMascot
-            v-if="isOpen"
+            v-if="mascotMounted"
             :size="44"
             :state="mascotState"
             :show-tag="false"
             :follow-pointer="true"
+            :animate="isOpen"
             :color="mascotColor"
           />
         </button>
@@ -319,9 +320,8 @@ const QUICK_REPLIES = [
   },
   {
     key: "q5",
-    label: "Jagoannya apa aja?",
-    send: "Skill apa aja?",
-    answer: "ans2",
+    label: "Ganti Tema",
+    send: "Ganti tema dong",
   },
   {
     key: "q6",
@@ -784,6 +784,7 @@ export default {
       pendingReply: false,
       mascotDone: false,
       mascotDoneTimer: null,
+      mascotMounted: false,
       mascotColor: (() => {
         try {
           return localStorage.getItem("porto2_avatar_color") || "#a9d64a";
@@ -925,6 +926,11 @@ export default {
     },
     openChat() {
       this.isOpen = true;
+      // ponytail: frame pertama buat panel kebuka dulu, baru mascot (WebGL) dipasang
+      if (!this.mascotMounted)
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => (this.mascotMounted = true)),
+        );
       this.isNearBottom = true;
       if (!this.chatInitialized) this.startFreshChat();
       this.resetIdleTimer();
@@ -1535,44 +1541,6 @@ export default {
     },
     handleUserInput(displayText, forcedAnswerKey) {
       if (!displayText || !displayText.trim()) return;
-      if (displayText.toLowerCase().includes("beton")) {
-        this.addMessage(displayText, "user");
-        this.playAudio("send.mp3");
-        this.saveHistoryEntry(displayText);
-        this.inputText = "";
-        this.$nextTick(() => {
-          const el = this.$refs.input;
-          if (el) el.style.height = "auto";
-        });
-        this.closeMenu();
-
-        let alreadyClaimed = false;
-        try {
-          alreadyClaimed = localStorage.getItem("gh_secret_beton_used") === "1";
-        } catch (e) {}
-
-        if (alreadyClaimed) {
-          this.showTyping(() => {
-            this.addMessage(
-              'Secret key "BETON" sudah pernah kamu klaim sebelumnya! Cuma bisa dipakai 1x saja ya 😉',
-              "bot",
-            );
-          });
-        } else {
-          try {
-            localStorage.setItem("gh_secret_beton_used", "1");
-            localStorage.setItem("gh_gameLevel", "10");
-          } catch (e) {}
-          this.showTyping(() => {
-            this.addMessage(
-              'WAAH! Secret key "BETON" ditemukan! Selamat, kamu resmi naik ke LEVEL 10 RGB RAINBOW di GitHub Contributions! 🔥🌈',
-              "bot",
-            );
-            window.dispatchEvent(new CustomEvent("set-github-level-10"));
-          });
-        }
-        return;
-      }
       const now = Date.now();
       this.spamTimes = this.spamTimes.filter((t) => now - t < 3000);
       this.spamTimes.push(now);

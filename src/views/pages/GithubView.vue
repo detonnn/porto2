@@ -66,8 +66,8 @@
                         <div class="gh-footer">
                             <div class="gh-legend">
                                 <span>less</span>
-                                <svg v-for="lvl in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]" :key="'lg' + lvl" width="12" height="12">
-                                    <rect width="12" height="12" :rx="cellRx" :fill="lvl === 10 ? '#ff0000' : colors['level' + lvl]" :class="lvl === 10 ? 'gh-legend-rainbow' : ''" />
+                                <svg v-for="lvl in [0, 1, 2, 3, 4]" :key="'lg' + lvl" width="12" height="12">
+                                    <rect width="12" height="12" :rx="cellRx" :fill="colors['level' + lvl]" />
                                 </svg>
                                 <span>more</span>
 
@@ -105,18 +105,15 @@ import { defineAsyncComponent } from 'vue'
 import data from '../../data/portfolio.json'
 const GithubGame = defineAsyncComponent(() => import('../../components/GithubGame.vue'))
 
+const MAX_CELL_LEVEL = 4
+const MAX_GAME_LEVEL = 5
+
 const DARK_COLORS = {
     level0: '#333333',
     level1: '#0e2f4a',
     level2: '#3a9ad9',
     level3: '#5ab0e6',
     level4: '#7ec8e3',
-    level5: '#ffa500',
-    level6: '#00cc00',
-    level7: '#ff00ff',
-    level8: '#ffff00',
-    level9: '#00ffff',
-    level10: 'rainbow',
 }
 const LIGHT_COLORS = {
     level0: 'rgba(0,0,0,0.06)',
@@ -124,12 +121,6 @@ const LIGHT_COLORS = {
     level2: '#5ab0e6',
     level3: '#3a9ad9',
     level4: '#1e3a5f',
-    level5: '#ff8c00',
-    level6: '#008000',
-    level7: '#cc00cc',
-    level8: '#cccc00',
-    level9: '#00cccc',
-    level10: 'rainbow',
 }
 
 const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -167,7 +158,7 @@ export default {
             total: 0,
             isLight: false,
             gameActive: false,
-            gameLevel: (() => { try { const v = localStorage.getItem('gh_gameLevel'); const n = parseInt(v||'0',10); return Number.isFinite(n) ? Math.min(10, Math.max(0,n)) : 0 } catch(e){ return 0 } })(),
+            gameLevel: (() => { try { const v = localStorage.getItem('gh_gameLevel'); const n = parseInt(v||'0',10); return Number.isFinite(n) ? Math.min(MAX_GAME_LEVEL, Math.max(0,n)) : 0 } catch(e){ return 0 } })(),
             gameAchievement: '',
             cellSize: 12,
             cellGap: 3,
@@ -251,27 +242,20 @@ export default {
         this._retryIfFailed = () => { if (this.error && !this.loading) this.fetchContributions() }
         window.addEventListener('online', this._retryIfFailed)
         document.addEventListener('visibilitychange', this._retryIfFailed)
-        window.addEventListener('set-github-level-10', this.forceLevel10)
     },
     beforeUnmount() {
         if (this._observer) this._observer.disconnect()
         window.removeEventListener('storage', this.checkStorageLevel)
         window.removeEventListener('online', this._retryIfFailed)
         document.removeEventListener('visibilitychange', this._retryIfFailed)
-        window.removeEventListener('set-github-level-10', this.forceLevel10)
     },
     methods: {
          checkStorageLevel(e) {
              if (e.key === 'gh_gameLevel') {
                  const n = parseInt(e.newValue || '0', 10)
-                 if (Number.isFinite(n)) this.gameLevel = Math.min(10, Math.max(0, n))
+                 if (Number.isFinite(n)) this.gameLevel = Math.min(MAX_GAME_LEVEL, Math.max(0, n))
              }
          },
-         forceLevel10() {
-              this.gameLevel = 10
-              try { localStorage.setItem('gh_gameLevel', '10') } catch(e){}
-              this.gameAchievement = `LEVEL 10 UNLOCKED VIA SECRET KEY "BETON"! 🌈`
-          },
           checkTheme() {
               this.isLight = document.body.classList.contains('light-theme')
           },
@@ -283,7 +267,7 @@ export default {
                 : days.reduce((acc, d) => acc + (d.count || 0), 0)
             const byDate = {}
             days.forEach((d) => {
-                byDate[d.date] = { level: Math.min(10, Math.max(0, d.level)), count: d.count }
+                byDate[d.date] = { level: Math.min(MAX_CELL_LEVEL, Math.max(0, d.level)), count: d.count }
             })
             this.byDate = byDate
             const start = parseDate(days[0].date)
@@ -416,7 +400,6 @@ export default {
                     if (!date) return
                     const rect = document.getElementById('gh-cell-' + date)
                     if (rect) {
-                        rect.classList.remove('gh-cell-rainbow')
                         rect.style.opacity = '1'
                         rect.style.pointerEvents = 'auto'
                         const lvl = (this.byDate[date] && this.byDate[date].level) || 0
@@ -439,7 +422,6 @@ export default {
                     const lvl = (this.byDate[date] && this.byDate[date].level) || 0
                     const rect = document.getElementById('gh-cell-' + date)
                     if (rect) {
-                        rect.classList.remove('gh-cell-rainbow')
                         rect.setAttribute('fill', this.colors['level' + lvl])
                         rect.style.opacity = '1'
                         rect.style.pointerEvents = 'auto'
@@ -535,18 +517,6 @@ export default {
 .gh-achievement { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--green); color: var(--bg); font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 8px; box-shadow: 0 4px 16px var(--shadow-color); z-index: 5; animation: gh-ach-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes gh-ach-pop { 0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .gh-kitty { position: absolute; right: 12px; bottom: 0; width: 210px; height: auto; pointer-events: none; image-rendering: pixelated; opacity: .95; }
-.gh-cell-rainbow, .gh-legend-rainbow {
-    animation: gh-rainbow 2s linear infinite !important;
-}
-@keyframes gh-rainbow {
-    0%   { fill: #ff0000; }
-    17%  { fill: #ff7700; }
-    33%  { fill: #ffff00; }
-    50%  { fill: #00ff00; }
-    67%  { fill: #0099ff; }
-    83%  { fill: #8800ff; }
-    100% { fill: #ff0000; }
-}
 @media (max-width: 768px) { .gh-kitty { right: -6px; } }
 @media (max-width: 480px) { .gh-kitty { right: -10px; } }
 </style>

@@ -3,7 +3,7 @@
     "name": "Ibnu Dexton",
     "fullName": "Muhammad Ibnu Dexton",
     "username": "detonnn",
-    "terminalTitle": "ibnu@portfolio: ~",
+    "terminalTitle": "ibnu@portfolio: ~/home",
     "heroCommand": "whoami && cat profile.json",
     "roles": [
       "Game Developer",

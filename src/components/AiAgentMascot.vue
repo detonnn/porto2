@@ -128,7 +128,7 @@ function build() {
   const low = white3d.clone().multiplyScalar(0.38);
 
   const centre = new THREE.Vector3(0, 0.1, 0);
-  const body = new THREE.SphereGeometry(1, 128, 96);
+  const body = new THREE.SphereGeometry(1, 48, 36);
   const pos = body.attributes.position;
   const nor = body.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
