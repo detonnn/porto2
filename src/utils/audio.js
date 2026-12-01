@@ -1,7 +1,5 @@
-// ponytail: single audio-unlock util — replaces clones in main.js / AiAssistant
 export function unlockAudioContext() {
   try {
-    // singleton: sebelumnya bikin AudioContext baru di SETIAP tap (limit browser HP ~4-6, sisanya leak + lag)
     let ctx = window._portoAudioCtx;
     if (ctx && ctx.state !== 'closed') {
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
@@ -21,7 +19,6 @@ export function unlockAudioContext() {
 }
 
 export function primeAudioElements(audioMap, volume = 0.6) {
-  // prime given Audio elements inside a user gesture (transient activation)
   let primed = false;
   const unlock = () => {
     if (primed) {

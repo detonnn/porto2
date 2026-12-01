@@ -38,7 +38,6 @@ export default async function handler(req, res) {
   const { message } = req.body || {};
   if (!message || typeof message !== 'string' || !message.trim()) return res.status(400).json({ error: 'Pesan kosong' });
   const safe = message.slice(0, 300);
-  // visitor intent -> jawab live count dari Redis (ponytail: fetch langsung, tanpa lib tambahan)
   const lv = ' ' + safe.toLowerCase() + ' ';
   const isVisitor = ['visitor', 'pengunjung', 'dikunjungi', 'dilihat', 'berapa orang', 'visit'].some((k) => lv.includes(k));
   if (isVisitor) {

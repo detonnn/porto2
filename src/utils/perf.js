@@ -6,7 +6,7 @@ const lowEnd =
     !!window.matchMedia &&
     window.matchMedia("(pointer: coarse)").matches);
 
-let slow = !!lowEnd; // shared, so one component noticing lag helps the others
+let slow = !!lowEnd;
 
 export function createFrameGovernor() {
   let prev = 0,
@@ -16,10 +16,8 @@ export function createFrameGovernor() {
     get slow() {
       return slow;
     },
-    /** Call at the top of each rAF callback. True means: skip this frame. */
     skip(now, lastRendered) {
       if (!slow) {
-        // sample only after load jank is over, and ignore hitches / tab sleep
         if (prev && now > 3000 && !document.hidden) {
           const dt = now - prev;
           if (dt < 200) {

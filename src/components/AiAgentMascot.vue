@@ -76,7 +76,6 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 
-// ---------------------------------------------------------------- shape
 
 const smin = (a, b, k) => {
   const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1);
@@ -241,7 +240,6 @@ function build() {
   return { body, eye, happy, lensRim, lens, temple, sphere, drop, eyes, shadow };
 }
 
-// ---------------------------------------------------------------- motion
 
 const rest = () => ({
   x: 0, y: 0, tilt: 0, sx: 1, sy: 1, yaw: 0, pitch: 0,
@@ -287,7 +285,6 @@ const swarmPath = (t, i, out) => {
   );
 };
 
-// ---------------------------------------------------------------- mount
 
 function mountFrog(canvas, initial) {
   const scope = canvas.closest(".chatbot-widget") || canvas;
@@ -444,7 +441,6 @@ function mountFrog(canvas, initial) {
   sweat.visible = false;
   frog.add(sweat);
 
-  // ------------------------------------------------------------ animation
 
   const motion = typeof matchMedia === "undefined" ? null : matchMedia("(prefers-reduced-motion: reduce)");
   const start = performance.now() / 1000;
@@ -766,7 +762,6 @@ function mountFrog(canvas, initial) {
   };
 }
 
-// ---------------------------------------------------------------- component
 
 const canvasRef = ref(null);
 const handleRef = ref(null);

@@ -56,7 +56,6 @@ export default {
     title: { type: String, default: "" },
     subtitle: { type: String, default: "" },
     className: { type: String, default: "" },
-    // false = no 3D tilt / zoom (used inside the lanyard badge, which tilts itself)
     tilt: { type: Boolean, default: true },
   },
   data() {

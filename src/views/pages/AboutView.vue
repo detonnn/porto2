@@ -5,7 +5,6 @@
 
         <div class="about__container container grid">
         <div ref="slot" class="about__lanyard">
-            <!-- rig is pulled up to the section top, so the strap hangs from the edge under the navbar -->
             <div
               class="about__lanyard-rig"
               :class="{ 'about__lanyard-rig--dark': !theme.light }"
@@ -93,7 +92,6 @@ const cssVar = (name, fallback) => {
     return v || fallback
 }
 
-// lanyard colours follow the dark/light toggle (main.js puts .light-theme on html + body)
 const readTheme = () => {
     const font = cssVar('--body-font', 'ui-monospace, monospace')
     if (document.body.classList.contains('light-theme')) {
@@ -121,7 +119,7 @@ export default {
         return {
             about: data.about,
             idImage: 'frontend/assets/img/identity-card.jpg',
-            idRatio: 1306 / 752, // identity-card.jpg is landscape; the badge is that shape turned upright
+            idRatio: 1306 / 752,
             inView: false,
             cardWidth: 270,
             rig: { up: 0, height: 560, layoutH: 560, left: 0, width: 0, anchorX: 0, spread: 0, fade: 0 },
@@ -132,19 +130,16 @@ export default {
         this.theme = readTheme()
         this.measure()
 
-        // badge only runs while the section is open; re-entering replays the swing-in
         this.io = new IntersectionObserver(([e]) => {
             if (!e.isIntersecting || e.intersectionRatio === 0) this.inView = false
             else if (!this.inView && (e.intersectionRatio >= 0.35 || e.intersectionRect.height >= window.innerHeight * 0.5)) this.inView = true
         }, { threshold: [0, 0.1, 0.2, 0.35, 0.5, 0.75, 1] })
         this.io.observe(this.$refs.section)
 
-        // section top -> card column top changes with viewport, so measure again on resize
         this.ro = new ResizeObserver(() => this.measure())
         this.ro.observe(this.$refs.section)
         this.ro.observe(this.$refs.slot)
 
-        // about.md prompt + description: cut-reveal, replayed every time the card is visited
         this._gen = 0
         this.shown = false
         this.prepText()
@@ -168,11 +163,9 @@ export default {
         textParts() {
             return [
                 { el: this.$refs.cmdEl, text: 'cat ' + this.about.windowTitle, o: { stagger: 0.03, from: 'first', plain: true } },
-                // spreads out from the middle, so letters leave to the left and to the right
                 { el: this.$refs.descEl, text: this.about.description, o: { stagger: 0.012, from: 'center', delay: 0.25, plain: true } },
             ]
         },
-        // hidden but fully laid out, so the card (and the lanyard that measures it) never changes height
         prepText() {
             this._gen++
             this.shown = false
@@ -195,18 +188,14 @@ export default {
             const slotH = Math.round(slot.offsetHeight)
             const mobile = window.innerWidth < 768
             const cw = Math.max(190, Math.min(mobile ? 220 : 250, Math.floor(slotW - 24)))
-            // same numbers the badge uses (see LanyardBadge build()), so the layout below matches it
             const sw = Math.max(14, Math.round(cw * 0.1))
             const block = sw * 2.2 + Math.max(7, Math.round(cw * 0.036)) * 2 + Math.round(cw * 0.1) + Math.round(cw * this.idRatio) + 28
-            const EXTRA = 170 // rope hidden above the section top (calmer swing, never drawn)
-            const SHOW = 130 // rope we want visible between section top and buckle
-            // hang the card a bit lower than the about.md card when it is tall, inside the section padding
+            const EXTRA = 170
+            const SHOW = 130
             const drop = Math.min(120, Math.max(0, Math.ceil(SHOW + block - gap - slotH)))
             const up = gap + EXTRA
             const layoutH = up + slotH + drop
             this.cardWidth = cw
-            // the badge root spans the whole viewport width (+ room below), so it can be dragged freely;
-            // the rope still hangs from above the card column
             this.rig = {
                 up,
                 layoutH,
@@ -215,7 +204,7 @@ export default {
                 width: document.documentElement.clientWidth,
                 anchorX: Math.round(slotR.left + slotW / 2),
                 spread: Math.round(Math.min(slotW * 0.16, cw * 0.55)),
-                fade: EXTRA, // section top, in rig coordinates: nothing is drawn above it (keeps the hero clear)
+                fade: EXTRA,
             }
         },
     },
@@ -231,7 +220,6 @@ export default {
 .about__lanyard{position:relative;width:100%;min-height:420px;justify-self:center}
 .about__lanyard-rig{position:absolute;z-index:50;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent var(--fade-start),#000 calc(var(--fade-start) + 40px));mask-image:linear-gradient(to bottom,transparent var(--fade-start),#000 calc(var(--fade-start) + 40px))}
 .about__lanyard-rig :deep([role="button"]){pointer-events:auto}
-/* dark mode: a black drop shadow is invisible on a black page, so use a soft light rim + glow instead */
 .about__lanyard-rig--dark :deep(.lyd__face){box-shadow:0 0 0 1px rgba(255,255,255,.16),0 0 26px 2px rgba(199,210,224,.26),0 22px 44px -10px rgba(0,0,0,.7)}
 @media screen and (max-width:767px){.about__lanyard{min-height:460px}}
 .about__id{position:relative;width:100%;height:100%;overflow:hidden;background:#f3f4f6}

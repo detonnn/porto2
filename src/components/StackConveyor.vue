@@ -125,7 +125,7 @@ import icons from '../data/stackIcons'
 import { createFrameGovernor } from '../utils/perf'
 
 const props = defineProps({
-  items: { type: Array, required: true }, // { id, name, price, description, details, icon }
+  items: { type: Array, required: true },
   eyebrow: String,
   heading: String,
   caption: String,
@@ -141,9 +141,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
 const pad = (n) => String(n).padStart(2, '0')
 const gov = createFrameGovernor()
 
-// short lists get repeated so the belt always looks full
-const PLATES = 8 // same for every tab, so the belt keeps its shape when tabs change
-const shownItems = ref(props.items) // lags props.items by one fade-out, see the watcher
+const PLATES = 8
+const shownItems = ref(props.items)
 const base = computed(() => shownItems.value)
 const list = computed(() => {
   const src = shownItems.value
@@ -172,7 +171,6 @@ const pointer = { id: -1, index: -1, x: 0, y: 0, moved: false, lane: 1, start: 0
 let pendingOpen = -1, returnFocus = null, autoActive = null, autoLast = null, playing = props.autoplay
 let autoTimer = 0, closing = false, anim = null
 
-/* ---------- geometry ---------- */
 function along(g, u) {
   const { s, r } = g
   let t = ((u % g.l) + g.l) % g.l
@@ -270,8 +268,7 @@ const roving = computed(() => active.value ?? center.value)
 
 const plateStyle = (i) => (geo.value ? { '--i': i, width: geo.value.d + 'px', height: geo.value.d * TILT + 'px', visibility: lifted.value === i ? 'hidden' : undefined } : null)
 
-/* ---------- painting ---------- */
-const pc = [] // last values written per plate, so unchanged styles are not rewritten
+const pc = []
 function paintPlate(i) {
   const g = geo.value, button = plates[i]
   if (!g || !button) return
@@ -301,7 +298,6 @@ function paintPlate(i) {
     if (c.sht !== t) { c.sht = t; sh.style.transform = t }
     if (c.sho !== o) { c.sho = o; sh.style.opacity = o }
   }
-  // the name chip only shows on the active plate, so its counter-scale is only needed then
   const an = anchors[i]
   if (an && (i === active.value || e > 0.002)) {
     const v = `scale(${(1 / (q.k * (1 + LIFT_SCALE * e))).toFixed(4)})`
@@ -336,12 +332,11 @@ function hitTest(px, py) {
   return best
 }
 
-/* ---------- simulation ---------- */
 function tick(now) {
   const g = geo.value
   sim.raf = 0
   if (!g || !sim.visible) { sim.last = 0; return }
-  if (gov.skip(now, sim.last)) { sim.raf = requestAnimationFrame(tick); return } // 30fps on weak / touch devices
+  if (gov.skip(now, sim.last)) { sim.raf = requestAnimationFrame(tick); return }
   const dt = sim.last ? clamp((now - sim.last) / 1000, 0, 0.25) : 1 / 60
   sim.last = now
   const steps = Math.max(1, Math.ceil(dt / 0.017)), h = dt / steps
@@ -423,7 +418,6 @@ function togglePause() {
   kick()
 }
 
-/* ---------- pointer / keyboard ---------- */
 const local = (e) => { const b = stageRef.value?.getBoundingClientRect(); return { x: e.clientX - (b?.left ?? 0), y: e.clientY - (b?.top ?? 0) } }
 function onPointerDown(e) {
   const g = geo.value
@@ -503,7 +497,6 @@ function onKeyDown(e) {
 }
 function onClick(e, i) { const pend = pendingOpen; pendingOpen = -1; if (e.detail === 0 || pend === i) openDialog(i) }
 
-/* ---------- dialog ---------- */
 function openDialog(i) {
   stop(); setActive(i)
   sim.v = 0; sim.mode = RUN
@@ -574,7 +567,6 @@ function goProjects() {
   setTimeout(() => { document.querySelector('.nav__menu a[href="#portfolio"]')?.click() }, 600)
 }
 
-/* ---------- lifecycle ---------- */
 let ro = null, io = null, mraf = 0
 const onVis = () => updateVisible()
 let inView = true
@@ -610,7 +602,6 @@ onMounted(() => {
     if (sec !== size.section) size.section = sec
     if (stg !== size.stage) size.stage = stg
   }
-  // defer to the next frame: resizing inside the observer callback is what triggers "ResizeObserver loop" errors
   const measure = () => { if (!mraf) mraf = requestAnimationFrame(apply) }
   apply()
   ro = new ResizeObserver(measure)
@@ -642,7 +633,6 @@ watch(geo, (g) => {
   sim.l = g.l; sim.z = []; sim.lane = []
   nextTick(() => { paintAll(); kick(); startAuto() })
 }, { flush: 'post' })
-// tab switch: the belt stays mounted. Plates shrink out, the content swaps while they are hidden, then they grow back in with a small stagger.
 let swapTimer = 0
 watch(() => props.items, () => {
   window.clearTimeout(swapTimer)
@@ -664,7 +654,6 @@ watch([active, paused, openIndex], () => { kick(); startAuto() })
 </script>
 
 <style>
-/* theme: everything derives from the site's own variables; plates stay plain black/white */
 body {
   --stk-gloss: rgba(255,255,255,.7); --stk-gloss-soft: rgba(255,255,255,.45);
   --stk-plate: #ececec; --stk-plate-hi: #ffffff; --stk-plate-lo: #bdbdbd; --stk-plate-edge: #cfcfcf; --stk-plate-line: #b5b5b5; --stk-ink: #0a0a0a;
@@ -715,10 +704,8 @@ body.light-theme, html.light-theme body {
   background: radial-gradient(ellipse at 32% 22%, var(--stk-plate-hi) 0%, var(--stk-plate) 46%, var(--stk-plate-lo) 100%);
   box-shadow: 0 4px 0 var(--stk-plate-lo), 0 6px 0 color-mix(in oklab, var(--stk-plate-lo) 65%, #000), 0 10px 12px rgba(0,0,0,.38),
     inset 0 1.5px 0 var(--stk-gloss), inset 0 -3px 4px rgba(0,0,0,.14), inset 0 0 0 1px color-mix(in oklab, var(--stk-plate-hi) 55%, transparent); }
-/* glaze highlight on the rim */
 .stk-disc::before, .stk-fig-plate::before { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
   background: radial-gradient(ellipse 52% 26% at 30% 15%, var(--stk-gloss) 0%, transparent 72%); }
-/* the well: a soft recessed step instead of a hard groove line */
 .stk-disc::after { content: ''; position: absolute; inset: 18%; border-radius: 50%;
   background: radial-gradient(ellipse at 50% 36%, color-mix(in oklab, var(--stk-plate-hi) 45%, var(--stk-plate)) 0%, var(--stk-plate) 60%, color-mix(in oklab, var(--stk-plate-lo) 45%, var(--stk-plate)) 100%);
   box-shadow: inset 2px 3px 5px rgba(0,0,0,.3), inset -1px -2px 3px var(--stk-gloss-soft), 0 1px 0 var(--stk-gloss), 0 -1px 0 rgba(0,0,0,.1); }
@@ -736,7 +723,6 @@ body.light-theme, html.light-theme body {
 .stk-ctl:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .stk-ctl svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .stk-ctl svg.fill { fill: currentColor; stroke: none; }
-/* caption ganti tiap beberapa detik: tinggi di-patok (HP + desktop) biar gak ngeser section di bawahnya (termasuk contact) */
 .stk-caption { margin: .5rem auto 0; max-width: 28rem; padding: 0 .5rem; text-align: center; min-height: 6rem; }
 .stk-caption p { margin: 0; font-size: .85rem; color: var(--text-dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 

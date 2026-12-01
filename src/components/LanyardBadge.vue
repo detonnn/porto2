@@ -12,7 +12,6 @@
       :style="cardStyle"
       @keydown="onKeydown"
     >
-      <!-- badge clip: hooks the ring, bites the card -->
       <div ref="clipRef" class="lyd__clip" aria-hidden="true" :style="clipStyle"></div>
 
       <div ref="innerRef" class="lyd__inner" :style="innerStyle">
@@ -175,12 +174,6 @@
 </template>
 
 <script setup>
-/**
- * Lanyard Badge (Vue 3 port of the React component).
- * Physics (utils/lanyardPhysics.js) and strap texture (utils/lanyardStrap.js)
- * are unchanged. The old useEffect is `mountBadge()` below; `active` decides
- * when it runs, so nothing simulates while the section is offscreen.
- */
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import LanyardArt from './LanyardArt.vue'
 import { integrate, solve, spinStep, swingAngle } from '../utils/lanyardPhysics'
@@ -199,18 +192,12 @@ const props = defineProps({
   cardColor: { type: String, default: '#e8dfcc' },
   flipButton: { type: Boolean, default: true },
   cardWidth: { type: Number, default: 240 },
-  /** Card height / width. 1.5 = the original 3:2 portrait. */
   cardRatio: { type: Number, default: 1.5 },
-  /** Root height. A definite length, never a percentage. */
   height: { type: String, default: '100svh' },
   className: { type: String, default: '' },
-  /** Physics runs only while true. Turning it on replays the entrance swing. */
   active: { type: Boolean, default: true },
-  /** x of the rope anchors inside the root. 0 = centred. */
   anchorX: { type: Number, default: 0 },
-  /** Half the distance between the two anchors. 0 = derived from the root width. */
   anchorSpread: { type: Number, default: 0 },
-  /** Height used to place the resting badge. 0 = the root height (lets the root be bigger than the layout, so the badge can be dragged freely). */
   layoutHeight: { type: Number, default: 0 },
   displayFont: {
     type: String,
@@ -238,7 +225,7 @@ const cw = computed(() => props.cardWidth)
 const ch = computed(() => Math.round(props.cardWidth * props.cardRatio))
 const ringR = computed(() => Math.max(7, Math.round(props.cardWidth * 0.036)))
 const clipH = computed(() => Math.round(props.cardWidth * 0.1))
-const s = computed(() => props.cardWidth / 240) // built-in faces are laid out at 240px
+const s = computed(() => props.cardWidth / 240)
 
 const cardStyle = computed(() => ({
   width: cw.value + 'px',
@@ -253,7 +240,6 @@ const innerStyle = computed(() => ({
   top: ringR.value + clipH.value * 0.6 + 'px',
   height: ch.value + 'px',
 }))
-// real punched hole: the slot shape is cut out of the card so the page shows through
 const faceStyle = computed(() => {
   const w = +(cw.value * 0.2).toFixed(2)
   const h = +(cw.value * 0.035).toFixed(2)
@@ -304,11 +290,11 @@ function mountBadge() {
   const chv = ch.value
   const ring = ringR.value
   const clip = clipH.value
-  const isReduced = false // always play the swing-in; it is cheap
+  const isReduced = false
 
-  const sw = Math.max(14, Math.round(cwv * 0.1)) // strap width
-  const lowLen = sw * 2.2 // buckle to ring
-  const arm = ring * 2 + clip + chv * 0.55 // ring to the card's centre of mass
+  const sw = Math.max(14, Math.round(cwv * 0.1))
+  const lowLen = sw * 2.2
+  const arm = ring * 2 + clip + chv * 0.55
   const N = 14
 
   let pts = []
@@ -325,7 +311,6 @@ function mountBadge() {
   let H = 1
   let strapTex = null
   let plainTex = null
-  // theme change: old textures stay under the new ones while they fade in
   let prevStrap = null
   let prevPlain = null
   let fadeStart = 0
@@ -369,7 +354,6 @@ function mountBadge() {
     strapTex = makeStrap(strandRest * N + 4, sw, dpr, strapOpts())
     plainTex = makeStrap(lowLen + 4, sw * 0.8, dpr, { ...strapOpts(), plain: true })
   }
-  // theme / font change: repaint the strap only, keep the swing going
   relook = () => {
     const op = strapTex
     const pp = plainTex
@@ -395,7 +379,6 @@ function mountBadge() {
     const spread = props.anchorSpread > 0 ? props.anchorSpread : Math.min(W * 0.16, cwv * 0.55)
     const top = -sw * 2
     const HL = props.layoutHeight > 0 ? props.layoutHeight : H
-    // hang the buckle so the whole card fits, but never above a sixth of the frame
     const bY = Math.max(HL * 0.16, Math.min(HL * 0.42, HL - (lowLen + ring * 2 + clip + chv) - 28))
 
     const aL = add(cx - spread, top, 0)
@@ -420,14 +403,12 @@ function mountBadge() {
         solve(pts, links, ITER)
       }
     } else {
-      // enter mid-swing, as if someone just let go of it
       pts[iC].x += cwv * 0.55
       pts[iC].px = pts[iC].x - 2
       spin.v = 5
     }
   }
 
-  // ---- drawing ---------------------------------------------------------
   const ribbon = (ids, tex, prev, rest, light) => {
     const Wt = tex.width
     for (let i = 0; i < ids.length - 1; i++) {
@@ -438,7 +419,6 @@ function mountBadge() {
       const len = Math.hypot(dx, dy) || 1e-6
       const tx = dx / len
       const ty = dy / len
-      // glyph tops face +n; this pairing keeps the print readable, not mirrored
       const nx = ty
       const ny = -tx
       const v0 = i * rest * dpr
@@ -452,7 +432,6 @@ function mountBadge() {
         a.x * dpr - (nx * Wt) / 2 - tx * k * v0,
         a.y * dpr - (ny * Wt) / 2 - ty * k * v0,
       )
-      // +1.5 overlaps the next slice, so bends never show a hairline seam
       const src = Math.min(dv + 1.5, tex.height - v0)
       if (src > 0) {
         const old = fade < 1 && prev && prev.width === tex.width && prev.height === tex.height
@@ -461,7 +440,6 @@ function mountBadge() {
         ctx.drawImage(tex, 0, v0, Wt, src, 0, v0, Wt, src)
         ctx.globalAlpha = 1
       }
-      // a strand turned away from the light reads darker, which sells the 3D
       const shade = 0.22 * (1 - Math.max(0, nx * light))
       ctx.fillStyle = 'rgba(0,0,0,' + shade.toFixed(3) + ')'
       ctx.fillRect(0, v0, Wt, dv + 1)
@@ -484,7 +462,7 @@ function mountBadge() {
     ctx.imageSmoothingEnabled = true
     if (fade < 1) {
       const t = Math.min(1, (performance.now() - fadeStart) / FADE_MS)
-      fade = t * t * (3 - 2 * t) // smoothstep
+      fade = t * t * (3 - 2 * t)
       if (t >= 1) {
         fade = 1
         prevStrap = null
@@ -495,7 +473,6 @@ function mountBadge() {
     ribbon(right, strapTex, prevStrap, strandRest, 1)
     ribbon(low, plainTex, prevPlain, (lowLen * 1) / 3, 0)
 
-    // side-release buckle, turned to follow the short strap
     const B = pts[iB]
     const T = pts[iT]
     const ang = Math.atan2(T.x - B.x, T.y - B.y)
@@ -523,7 +500,6 @@ function mountBadge() {
     ctx.lineTo(13 * u, -12.5 * u)
     ctx.stroke()
 
-    // split ring
     ctx.setTransform(dpr, 0, 0, dpr, T.x * dpr, (T.y + ring * 0.8) * dpr)
     ctx.lineWidth = Math.max(2.5, ring * 0.38)
     ctx.strokeStyle = metal(-ring, -ring, ring, ring)
@@ -557,14 +533,12 @@ function mountBadge() {
       const f = 'brightness(' + (1 - edge * 0.35).toFixed(2) + ')'
       if (pl.f !== f) { pl.f = f; clipEl.style.filter = f }
     }
-    // custom props go on the two shine overlays, not the whole card, so the card's content isn't restyled each frame
     const dim = (edge * 0.5).toFixed(2)
     const shine = (Math.round((50 + Math.sin(spin.a) * 70 + swing * 90) * 2) / 2).toFixed(1) + '%'
     if (pl.dim !== dim) { pl.dim = dim; shadeEls.forEach((el) => el.style.setProperty('--lyd-dim', dim)) }
     if (pl.shine !== shine) { pl.shine = shine; shadeEls.forEach((el) => el.style.setProperty('--lyd-shine', shine)) }
   }
 
-  // ---- interaction -----------------------------------------------------
   let drag = null
   const local = (e) => {
     const r = root.getBoundingClientRect()
@@ -603,7 +577,6 @@ function mountBadge() {
   card.addEventListener('pointerup', onUp)
   card.addEventListener('pointercancel', onUp)
 
-  // ---- loop --------------------------------------------------------------
   let raf = 0
   let acc = 0
   let last = performance.now()
@@ -611,7 +584,7 @@ function mountBadge() {
   const gov = createFrameGovernor()
   let lastDraw = 0
   const tick = (now) => {
-    if (gov.skip(now, lastDraw)) { // 30fps on weak devices; physics stays time-based
+    if (gov.skip(now, lastDraw)) {
       raf = onScreen && !document.hidden ? requestAnimationFrame(tick) : 0
       return
     }
@@ -631,8 +604,7 @@ function mountBadge() {
         T.y += (drag.ty - T.y) * 0.35
       }
       const C = pts[iC]
-      if (!drag) { // sway also on weak/phone: it's just 2 adds, no extra cost
-        // a draught in the room, so the badge is never perfectly still
+      if (!drag) {
         C.x += (22 * Math.sin(t * 0.7) + 12 * Math.sin(t * 1.9)) * STEP * STEP
       }
       integrate(pts, STEP, GRAVITY, 0.992)
@@ -642,7 +614,6 @@ function mountBadge() {
     }
     draw()
     place()
-    // sleep when the badge is off-screen or the tab is hidden; resume() wakes it up
     raf = onScreen && !document.hidden ? requestAnimationFrame(tick) : 0
   }
   let onScreen = true
@@ -721,7 +692,6 @@ onMounted(() => {
   mq = window.matchMedia('(prefers-reduced-motion: reduce)')
   mq.addEventListener('change', onMotionChange)
   sync()
-  // canvas text needs the real font, repaint the strap once it is loaded
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
       if (relook) relook()
@@ -812,7 +782,6 @@ onBeforeUnmount(() => {
   -webkit-mask-composite: xor;
   mask-composite: exclude;
 }
-/* only the rim of the hole: the middle is see-through */
 .lyd__slot {
   position: absolute;
   left: 50%;

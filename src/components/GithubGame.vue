@@ -2,7 +2,6 @@
   <canvas ref="gameCanvas" class="gh-game-canvas" :style="{ width: svgWidth + 'px', height: (svgHeight + 80) + 'px' }"></canvas>
 </template>
 <script>
-// ponytail: extracted from GithubView.vue — game is heavy, lazy-load only when gameActive
 const MAX_CELL_LEVEL = 4;
 const MAX_GAME_LEVEL = 5;
 export default {
@@ -104,7 +103,6 @@ export default {
         this.weeks.forEach((week) => week.forEach((date) => {
           if (!date) return; const originalLevel = (this.byDate[date] && this.byDate[date].level) || 0;
           const curLevel = this.gameLevel; const useLevel = Math.min(MAX_CELL_LEVEL, originalLevel + curLevel + (isLevelUp ? 1 : 0));
-          // use emitted level if levelUp just happened — parent updates prop async, approximate
           cellLevels.set(date, useLevel);
           const rect = document.getElementById('gh-cell-' + date);
           if (rect) { rect.setAttribute('fill', colors['level' + useLevel]); rect.style.opacity='1'; rect.style.pointerEvents='auto'; }

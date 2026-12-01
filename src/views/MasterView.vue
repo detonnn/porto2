@@ -1,44 +1,30 @@
 <template>
-        <!--==================== HEADER ====================-->
         <headerr/>
 
-        <!--==================== MAIN ====================-->
         <main class="main">
-            <!--==================== HOME ====================-->
             <home/>
 
-            <!--==================== ABOUT ====================-->
             <about/>
 
-            <!--==================== SKILLS ====================-->
             <skills/>
 
-            <!--==================== GITHUB ACTIVITY ====================-->
             <github/>
 
-            <!--==================== QUALIFICATION ====================-->
             <qualification/>
 
-            <!--==================== SERVICES ====================-->
             <services/>
 
-            <!--==================== PORTFOLIO ====================-->
             <portfolio/>
 
-            <!--==================== PROJECT IN MIND ====================-->
             <project/>
 
-            <!--==================== TESTIMONIAL ====================-->
             <testimonial/>
 
-            <!--==================== CONTACT ME ====================-->
             <contact/>
         </main>
 
-        <!--==================== FOOTER ====================-->
         <footerr/>
         
-        <!--==================== AI ASSISTANT ====================-->
         <ai-assistant/>
 </template>
 
@@ -55,7 +41,6 @@ import Project from './pages/ProjectView.vue';
 import Testimonial from './pages/TestimonialView.vue';
 import Contact from './pages/ContactView.vue';
 import Footerr from './pages/FooterView.vue';
-// ponytail: lazy heavy chunks — github/portfolio/ai berat, split biar initial load enteng
 const Github = defineAsyncComponent(() => import('./pages/GithubView.vue'))
 const Portfolio = defineAsyncComponent(() => import('./pages/PortfolioView.vue'))
 const AiAssistant = defineAsyncComponent(() => import('../components/AiAssistant.vue'))

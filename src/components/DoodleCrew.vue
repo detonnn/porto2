@@ -9,7 +9,6 @@
   >
     <div ref="world" class="dcf-world">
       <div ref="stage" class="dcf-stage">
-        <!-- tech mode: back layer (ground + the ghost that sits behind a letter), then the TechText letters, then the front svg -->
         <svg v-if="tech" ref="svgBack" class="dcf-svg dcf-svg-back" :viewBox="viewBox" aria-hidden="true">
           <g ref="layerA">
             <g v-if="!flush" class="dcf-ground">
@@ -160,7 +159,6 @@ import TechText from './TechText.vue'
 
 let UID = 0
 
-// 'full' = filters + 60fps; 'lite' = no SVG noise filters, 30fps, fewer doodles. Animations still play on both.
 function pickTier() {
   try {
     const n = navigator
@@ -171,7 +169,6 @@ function pickTier() {
   } catch (e) { return 'lite' }
 }
 
-// `says` can be one line or a list; a click picks one at random (never the same twice in a row)
 const DEFAULT_CREW = [
   { kind: 'yeti', letter: 0, seat: 'behind', ground: true, offset: -0.55, name: 'Bruno', says: [
     'Aduh laper nyo, nasi goreng berapaan?',
@@ -231,9 +228,7 @@ export default {
     tracking: { type: Number, default: -0.02 },
     fontFamily: { type: String, default: DEFAULT_FONT },
     interactive: { type: Boolean, default: true },
-    // stand directly on the bottom edge (the footer's dashed line) instead of drawing a ground of its own
     flush: { type: Boolean, default: true },
-    // draw the wordmark with the interactive TechText canvas (outline reveal, drag, kick) instead of svg text
     tech: { type: Boolean, default: false },
   },
   data() {
@@ -253,7 +248,6 @@ export default {
     }
   },
   computed: {
-    // static scratchy-ink texture for the lite tier: horizontal streaks + specks, drawn once (no feTurbulence)
     texHtml() {
       let o = ''
       for (let k = 0; k < 34; k++) {
@@ -281,8 +275,8 @@ export default {
         const scale = (this.cap / 144) * art.k * (m.scale != null ? m.scale : 1)
         const seat = m.seat || art.seat
         const p = seatPoint(seat, this.layout.x[li], this.layout.w[li], this.cap, m.offset || 0, scale)
-        if (m.ground) p.y = 0 // behind teks, tapi kaki tetap napak di garis tanah
-        p.y += (m.dy || 0) * scale // per-member nudge, in art units
+        if (m.ground) p.y = 0
+        p.y += (m.dy || 0) * scale
         const flip = m.flip ? -1 : 1
         const bx = flip > 0 ? [art.box.l, art.box.r] : [-art.box.r, -art.box.l]
         const top = art.box.t
@@ -307,7 +301,6 @@ export default {
         b = Math.max(b, p.y + p.art.box.b * p.scale)
       }
       const pad = 24
-      // flush: crew on bottom edge, height from top to baseline (y=0). t is negative, so -t gives positive height
       if (this.flush) return { x: l - pad, y: t - pad, w: r - l + pad * 2, h: -t + pad }
       return { x: l - pad, y: t - pad, w: r - l + pad * 2, h: b - t + pad * 2 }
     },
@@ -335,7 +328,6 @@ export default {
       const pebbles = Array.from({ length: 9 }, (_, k) => ({ x: x0 + 40 + hash(k * 17.1) * (x1 - x0 - 80), y: 14 + hash(k * 2.3) * 8, r: 2 + hash(k * 9.4) * 2.6 }))
       return { d, tufts, pebbles }
     },
-    // The crew is drawn as markup strings; hop/blink/pupils are driven straight on the DOM so this never re-renders per frame.
     crewHtml() {
       const hatch = 'url(#' + this.uid + '-hatch)'
       const one = (p, part) => {
@@ -366,7 +358,6 @@ export default {
     doodleList() {
       const kinds = this.doodles.length ? this.doodles : []
       const n = kinds.length ? clamp(Math.floor(this.doodleCount * (this.tier === 'lite' ? 0.5 : 1)) || 0, 0, 40) : 0
-      // limit doodle size to a safe small value (max 28 px) to keep footer compact
       const MAX_DOODLE_SIZE = 28
       return Array.from({ length: n }, (_, k) => {
         const kind = kinds[k % kinds.length]
@@ -382,7 +373,6 @@ export default {
     doodleList() { this.$nextTick(() => { this.collectDoodles(); this.sizeWorld() }) },
   },
   created() {
-    // non-reactive sim state
     this._s = {
       floaters: [], w: 0, h: 0, px: NaN, py: NaN, inside: false, visible: false,
       gaze: [], seed: 1, start: 0,
@@ -413,7 +403,6 @@ export default {
       if (this._mq.addEventListener) this._mq.addEventListener('change', this._mqFn)
     }
 
-    // doodles fall over the whole footer panel (down to the bottom of the crew = the dashed line)
     window.addEventListener('resize', this.measureTech)
     this._field = this.$el.closest('.footer__bg') || this.$el
     if (this._field === this.$el) this.$el.style.position = 'relative'
@@ -433,7 +422,6 @@ export default {
       if (this._field !== this.$el) this._ro.observe(this._field)
     }
 
-    // the footer is a fixed "reveal" panel, so watch its in-flow wrapper instead of the panel itself
     const target = this.$el.closest('.footer') || this.$el
     if (typeof IntersectionObserver === 'undefined') {
       this._s.visible = true
@@ -444,7 +432,7 @@ export default {
           this._s.visible = e.isIntersecting
           if (e.isIntersecting) this.measureTech()
           if (e.isIntersecting && e.intersectionRatio > 0.3) this.startPlay()
-          else if (!e.isIntersecting) this.resetPlay() // left the footer: rewind, so it opens again next visit
+          else if (!e.isIntersecting) this.resetPlay()
         }
       }, { threshold: [0, 0.15, 0.3, 0.5] })
       this._io.observe(target)
@@ -481,7 +469,6 @@ export default {
     svgOne(sel) {
       return (this.$refs.svgBack && this.$refs.svgBack.querySelector(sel)) || (this.$refs.svg && this.$refs.svg.querySelector(sel)) || null
     },
-    // where the letters sit inside the stage, in css px, read from the svg's real rendered transform
     measureTech() {
       if (!this.tech) return
       const el = this.$refs.svg
@@ -490,7 +477,7 @@ export default {
       const m = el.getScreenCTM()
       if (!m || !m.a) return
       const r = stage.getBoundingClientRect()
-      const ks = r.width / stage.offsetWidth || 1 // screen px per css px (page zoom / transforms)
+      const ks = r.width / stage.offsetWidth || 1
       const next = { size: (FONT_SIZE * m.a) / ks, x: (m.a * this.layout.x[0] + m.e - r.left) / ks, baseline: (m.f - r.top) / ks }
       const c = this.techExact
       if (c && Math.abs(c.size - next.size) < 0.05 && Math.abs(c.x - next.x) < 0.05 && Math.abs(c.baseline - next.baseline) < 0.05) return
@@ -514,7 +501,7 @@ export default {
       this.talking = -1
       window.clearTimeout(this._talkTimer)
       this.svgAll('.is-hop').forEach((h) => h.classList.remove('is-hop'))
-      this.$nextTick(this.sizeWorld) // doodles start over from the top
+      this.$nextTick(this.sizeWorld)
     },
     collectEyes() {
       const eyes = {}
@@ -544,7 +531,6 @@ export default {
       const wr = world.getBoundingClientRect()
       const ow = s.w
       const oh = s.h
-      // from the top of the footer panel to the bottom of the crew (the dashed line)
       s.w = field === this.$el ? wr.width : field.clientWidth
       s.h = Math.max(1, wr.bottom - fr.top - (field === this.$el ? 0 : field.clientTop))
       this.layerBox = { width: s.w + 'px', height: s.h + 'px' }
@@ -571,7 +557,7 @@ export default {
     },
     paintDoodles() {
       const s = this._s
-      const k = clamp(s.w / 1100, 0.5, 1) * 1.6 // this scene is narrower than a full page, keep doodles readable
+      const k = clamp(s.w / 1100, 0.5, 1) * 1.6
       for (let i = 0; i < s.floaters.length; i++) {
         const el = this._doodleEls[i]
         const f = s.floaters[i]
@@ -583,7 +569,6 @@ export default {
           sc = sc * (1 + Math.min(1, age / 0.3) * 0.7)
           op = Math.max(0, 1 - age / 0.3)
         }
-        // the bottom edge is a barrier: doodles fade out as they reach it
         if (f.y > s.h - 36) op *= Math.max(0, (s.h - 4 - f.y) / 32)
         el.style.transform = 'translate3d(' + f.x.toFixed(1) + 'px,' + f.y.toFixed(1) + 'px,0) rotate(' + f.rot.toFixed(1) + 'deg) scale(' + sc.toFixed(3) + ')'
         el.style.opacity = String(op)
@@ -608,7 +593,7 @@ export default {
       const hop = this.svgOne('[data-hop="' + i + '"]')
       if (hop) {
         hop.classList.remove('is-hop')
-        void hop.getBoundingClientRect() // restart the animation
+        void hop.getBoundingClientRect()
         hop.classList.add('is-hop')
       }
       window.clearTimeout(this._talkTimer)
@@ -646,14 +631,13 @@ export default {
         return
       }
       const gap = now - this._last
-      if (this.tier === 'lite' && gap < 32) return // ~30fps cap
+      if (this.tier === 'lite' && gap < 32) return
       const dt = Math.min(0.05, gap / 1000)
       this._last = now
       const t = now / 1000
       const placed = this.placed
       const rand = this.rand
 
-      // eyes
       let target = null
       if (s.inside && this.interactive) target = this.svgPoint(s.px, s.py)
       for (let c = 0; c < placed.length; c++) {
@@ -698,7 +682,6 @@ export default {
         }
       }
 
-      // doodles
       if (s.floaters.length) {
         const started = this.play && s.start ? now - s.start > this.tl.doodles || this.reduced : false
         if (started) {
@@ -710,7 +693,6 @@ export default {
         }
       }
 
-      // line boil: three hand-drawn takes swapped at 8 fps
       if (this.tier === 'full' && now - this._boilAt > 125) {
         this._boilAt = now
         this._boil = (this._boil + 1) % 3
@@ -731,7 +713,6 @@ export default {
 .dcf-world{}
 .dcf-stage{position:relative;z-index:1}
 .dcf-svg{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
-/* tech mode: back svg / TechText canvas / front svg are stacked, only the crew hit-boxes take pointer events */
 .dcf[data-tech='1'] .dcf-svg{position:relative;pointer-events:none}
 .dcf[data-tech='1'] .dcf-svg-back{position:absolute;left:0;top:0;width:100%;height:100%}
 .dcf[data-tech='1'] .dcf-hit{pointer-events:all}
@@ -755,13 +736,11 @@ export default {
 .dcf-art.dcf-sway{transform-box:fill-box;transform-origin:50% 100%;animation:dcf-swing 4s ease-in-out infinite}
 .dcf-art.dcf-shy{transform-box:fill-box;transform-origin:50% 100%;animation:dcf-shy 5.4s ease-in-out infinite}
 .dcf-art.dcf-peck{transform-box:fill-box;transform-origin:50% 100%;animation:dcf-peck 5.5s ease-in-out infinite}
-/* kid only waves after the visitor has lingered ~3s, then rarely again */
 .dcf[data-play='1'] .dcf-art .dcf-wave-arm{transform-box:fill-box;transform-origin:0% 0%;animation:dcf-wave 16s ease-in-out 3s infinite}
 .dcf-tail{transform-box:fill-box;transform-origin:0% 100%;animation:dcf-tail 2.8s ease-in-out infinite}
 .dcf-hopper{transform-box:fill-box;transform-origin:50% 100%}
 .dcf-hopper.is-hop{animation:dcf-hop .62s cubic-bezier(.3,.7,.4,1)}
 .dcf-arrive{transform-box:fill-box;transform-origin:50% 100%}
-/* bubbles */
 .dcf-bubbles{position:absolute;inset:0;pointer-events:none;z-index:2}
 .dcf-bubble{position:absolute;transform:translate(-50%,-100%) rotate(-2deg);transform-origin:50% 100%;background:var(--dcf-bg);color:var(--dcf-ink);border:2px solid var(--dcf-ink);border-radius:16px;padding:6px 11px;font-size:12px;font-weight:700;line-height:1.3;white-space:normal;width:max-content;max-width:min(190px,56vw);text-align:center;box-shadow:3px 3px 0 var(--dcf-ink);animation:dcf-bubble .32s cubic-bezier(.3,1.6,.5,1) both;margin-top:-4px}
 .dcf-bubble::after{content:'';position:absolute;left:50%;bottom:-9px;width:14px;height:14px;background:var(--dcf-bg);border-right:2px solid var(--dcf-ink);border-bottom:2px solid var(--dcf-ink);transform:translateX(-50%) rotate(45deg) skew(8deg,8deg)}
@@ -769,14 +748,12 @@ export default {
 .dcf-bubble.is-left::after{left:88%}
 .dcf-bubble.is-right{transform:translate(-14%,-100%) rotate(-2deg);transform-origin:14% 100%}
 .dcf-bubble.is-right::after{left:14%}
-/* doodles */
 .dcf-doodles{position:absolute;left:0;top:0;pointer-events:none;z-index:2;overflow:hidden}
 .dcf-doodle{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;will-change:transform;touch-action:manipulation}
 .dcf-doodle-in{display:block;width:100%;height:100%}
 .dcf[data-interactive='0'] .dcf-doodle{pointer-events:none}
 .dcf-doodle svg{display:block;width:100%;height:100%;stroke:var(--dcf-ink);stroke-width:1.9;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(2px 2px 0 color-mix(in oklab,var(--dcf-ink) 18%,transparent))}
 .dcf[data-tier='lite'] .dcf-doodle svg{filter:none}
-/* storyboard: hidden until play, then each piece runs at its own --d */
 .dcf[data-play='0'] .dcf-letter,.dcf[data-play='0'] .dcf-arrive,.dcf[data-play='0'] .dcf-fade,.dcf[data-play='0'] .dcf-doodle-in{opacity:0}
 .dcf[data-play='0'] .dcf-draw{stroke-dasharray:1;stroke-dashoffset:1}
 .dcf-letter{transform-box:fill-box;transform-origin:50% 100%}
@@ -799,13 +776,10 @@ export default {
 @keyframes dcf-hop{0%{transform:none}18%{transform:scale(1.12,.84)}45%{transform:translateY(-28%) scale(.94,1.08)}72%{transform:translateY(0) scale(1.1,.88)}86%{transform:scale(.97,1.03)}100%{transform:none}}
 @keyframes dcf-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes dcf-swing{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2.5deg)}}
-/* jamur malu: ngumpet di balik huruf, nyempil ngintip sebentar, terus ngumpet lagi */
 @keyframes dcf-shy{0%,52%,100%{transform:translate(7px,11px) rotate(3deg) scale(.92)}62%,70%{transform:translate(-4px,2px) rotate(-7deg) scale(1)}80%{transform:translate(7px,11px) rotate(3deg) scale(.92)}}
 @keyframes dcf-peck{0%,62%,100%{transform:none}66%{transform:rotate(14deg) translateY(2px)}70%{transform:none}74%{transform:rotate(12deg) translateY(2px)}78%{transform:none}}
 @keyframes dcf-wave{0%,4%,100%{transform:rotate(0)}5%{transform:rotate(-100deg)}6.5%{transform:rotate(-118deg)}8%{transform:rotate(-102deg)}9.5%{transform:rotate(-116deg)}11%{transform:rotate(-100deg)}12.5%{transform:rotate(0)}}
 @keyframes dcf-tail{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-12deg)}}
 @keyframes dcf-bubble{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
-/* reduced-motion intentionally NOT killing animations: lite tier keeps them cheap */
-/* dark mode: only the stars glow */
 body:not(.light-theme) .dcf[data-tier='full'] .dcf-doodle[data-kind='star'] svg{filter:drop-shadow(0 0 5px #ffd23f) drop-shadow(0 0 12px rgba(255,210,63,.55))}
 </style>

@@ -183,7 +183,6 @@ function shuffle(arr) {
   return arr;
 }
 
-// ponytail: pool shuffle — tiap pesan/nama ga ngulang sebelum semua kepake 1x
 let _poolMsg = [];
 let _poolName = [];
 let _poolDexton = [];
@@ -274,7 +273,6 @@ export default {
     } catch (e) {}
     this._isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     this._reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // reduced-motion sebelumnya bikin notif GA MUNCUL SAMA SEKALI (banyak HP nyalain ini via battery saver/remove animations) -> sekarang tetap muncul, animasinya aja yang dimatiin (lihat CSS)
     const revealMute = () => { this.showMute = true; };
     const tryStart = () => {
       this.scheduleNext(2000 + Math.random() * 1500);
@@ -298,20 +296,16 @@ export default {
         }
       }, 200);
     }
-    // unlock audio HP: singleton + prime biar next play ga ke-block autoplay
-    // ponytail: reuse satu Audio biar ga bikin new Audio tiap notif (iOS block per-element)
     this._notifAudio = new Audio(NOTIF_SOUND);
     this._notifAudio.volume = 0.6;
     this._notifAudio.preload = "auto";
     try { this._notifAudio.load(); } catch(e) {}
-    // dummy untuk keep-alive tanpa ganggu _notifAudio yang lagi play
     this._primeDummy = new Audio(NOTIF_SOUND);
     this._primeDummy.volume = 0;
     this._primeDummy.preload = "auto";
     try { this._primeDummy.load(); } catch(e) {}
     this._primed = false;
     this._unlockAudio = () => {
-      // throttle: dulu jalan di SETIAP tap/swipe (play dummy audio tiap sentuh = berat di HP)
       const now = Date.now();
       if (this._lastUnlock && now - this._lastUnlock < 4000) return;
       this._lastUnlock = now;
@@ -328,11 +322,9 @@ export default {
         if (window._portoAudioCtx && window._portoAudioCtx.state === "suspended") window._portoAudioCtx.resume();
       } catch (e) {}
     };
-    // ponytail: jangan once:true — transient activation expire setelah idle, perlu re-prime
     ["click", "touchstart", "keydown", "pointerdown"].forEach((ev) =>
       window.addEventListener(ev, this._unlockAudio, { capture: true }),
     );
-    // prime immediately if user already interacted (e.g. HMR)
     if (navigator.userActivation && navigator.userActivation.hasBeenActive) this._unlockAudio();
     this._onDocClick = (e) => {
       if (!this.isExpanded || !this.current) return;
@@ -340,7 +332,6 @@ export default {
     };
     this._onVis = () => { if (!document.hidden) { if (!this.current) this.scheduleNext(1500); } else { clearTimeout(this.spawnTimer); clearTimeout(this.hideTimer); this.current=null } };
     document.addEventListener("visibilitychange", this._onVis);
-    // bfcache/restore di HP: kadang cuma pageshow yang kepanggil, rantai timer bisa putus
     this._onPageShow = () => { if (!document.hidden && !this.current) this.scheduleNext(1500); };
     window.addEventListener("pageshow", this._onPageShow);
     document.addEventListener("click", this._onDocClick);
@@ -384,7 +375,6 @@ export default {
        this.isExpanded = false;
        this.current = makeNotification();
        this.playSound();
-       // durasi tampil random 4.5-6s — tiap notif timer sendiri, ga ngikutin yang awal
        const visibleMs = 4500 + Math.random() * 1500;
        this.hideTimer = setTimeout(this.dismiss, visibleMs);
      },
@@ -392,20 +382,17 @@ export default {
       if (this.isMuted) return;
       try {
         const a = this._notifAudio || new Audio(NOTIF_SOUND);
-        // reuse singleton — iOS hanya allow play untuk element yang sudah di-prime
         if (!this._notifAudio) { this._notifAudio = a; a.preload = "auto"; }
         a.volume = 0.6;
         a.currentTime = 0;
         const p = a.play();
         if (p && p.catch) p.catch(() => {
-          // autoplay blocked (transient activation habis) — retry di gesture berikutnya
           const retry = () => { a.currentTime = 0; a.play().catch(() => {}); };
           ["click", "touchstart", "pointerdown"].forEach((ev) =>
             window.addEventListener(ev, retry, { capture: true, once: true }),
           );
         });
       } catch (e) {
-        // ignore
       }
     },
     toggleMute() {
@@ -422,7 +409,6 @@ export default {
       this.scheduleNext();
     },
     handleClick(notif) {
-      // klik pertama: pause + expand biar baca full chat (auto-hide 7s kalau dicuekin)
       if (!this.isExpanded) {
         clearTimeout(this.hideTimer);
         clearTimeout(this.spawnTimer);
@@ -430,7 +416,6 @@ export default {
         this.hideTimer = setTimeout(this.dismiss, 7000);
         return;
       }
-      // klik kedua saat expanded: kalau nav → scroll, lalu dismiss
       if (notif.type === "nav") {
         const target = document.getElementById(notif.targetId);
         if (target) {
@@ -563,7 +548,6 @@ body.light-theme .live-notif__msg {
   color: #555;
 }
 
-/* mute toggle — kiri atas, masuk barengan nav (fixed) — z-index di atas live-notif biar gak ketutup */
 .notif-mute-btn {
   position: fixed;
   top: calc(var(--header-height) / 2 - 16px);
@@ -635,7 +619,6 @@ body.light-theme .notif-mute-btn.muted {
   transform: scale(0.4) rotate(20deg);
 }
 
-/* transition */
 .notif-pop-enter-active {
   transition: opacity 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
@@ -675,7 +658,7 @@ body.light-theme .notif-mute-btn.muted {
   .live-notif-wrap {
     top: 4.5rem;
     left: 0;
-    right: 0; /* dulu left:50% + width:100% + translateX (fixed melebar keluar layar, rawan di beberapa browser HP) */
+    right: 0;
     display: flex;
     justify-content: center;
   }

@@ -1,4 +1,3 @@
-// ponytail: shared redis helper — deduped from visitors.js + chat.js
 export async function redisGet(key, redisUrl, redisToken) {
   const url = `${redisUrl}/get/${encodeURIComponent(key)}`;
   const ctrl = new AbortController();
@@ -22,7 +21,6 @@ export async function redisIncr(key, redisUrl, redisToken) {
   } finally { clearTimeout(t); }
 }
 
-// ponytail: generic command / pipeline helpers (Upstash REST) — dipake api/review.js
 export async function redisCmd(cmd, redisUrl, redisToken) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), 4000);

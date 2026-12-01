@@ -1,15 +1,6 @@
-// api/visitors.js
-// Counter visitor total (bukan detail per-user), disimpan di Upstash Redis
-// via REST API biar bisa dipanggil dari Vercel serverless function (stateless).
-//
-// Butuh 2 env var di Vercel (otomatis ke-generate kalau lu connect integrasi
-// Upstash lewat Vercel Marketplace, liat instruksi setup di chat):
-//   UPSTASH_REDIS_REST_URL
-//   UPSTASH_REDIS_REST_TOKEN
 
 import { redisGet, redisIncr } from './_redis.js';
 const COUNT_KEY = 'porto2:visitor_count';
-// ponytail: simple in-memory rate-limit (per lambda instance) — cegah spam INCR
 const _rl = new Map();
 function rateLimited(ip) {
   const now = Date.now();
@@ -21,7 +12,6 @@ function rateLimited(ip) {
 }
 
 export default async function handler(req, res) {
-  // baca env di dalam handler biar kebaca di runtime Vercel (bukan build-time), + cegah cache
   const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL;
   const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN;
   res.setHeader('Cache-Control', 'no-store, max-age=0');

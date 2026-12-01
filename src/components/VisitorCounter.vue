@@ -18,7 +18,6 @@ export default {
     },
   },
   mounted() {
-    // count the visit only once the hello screen is gone
     const go = () => this.registerVisit();
     if (window.onSiteReady) window.onSiteReady(go);
     else go();
@@ -34,14 +33,11 @@ export default {
           const data = await res.json();
           if (Number.isFinite(Number(data.count)))
             this.count = Number(data.count);
-          // cuma di-mark "udah dihitung" kalau request-nya beneran sukses,
-          // biar kalau API sempet error, visit-nya kehitung pas API udah sehat lagi
           localStorage.setItem("porto2_visited", "1");
         } else {
           await this.fetchCount();
         }
       } catch (e) {
-        // jangan sampe error di sini nge-break web utamanya
         if (!Number.isFinite(Number(this.count))) this.count = 0;
       }
     },
@@ -53,7 +49,6 @@ export default {
         if (Number.isFinite(Number(data.count)))
           this.count = Number(data.count);
       } catch (e) {
-        // diemin aja, biarin badge tetep nampilin angka terakhir
       }
     },
   },

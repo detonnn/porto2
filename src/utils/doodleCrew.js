@@ -1,4 +1,3 @@
-// Pure helpers + drawings for the DoodleCrew wordmark scene (ported from the React template).
 
 export const hash = (n) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453
@@ -81,7 +80,6 @@ export const stepFloater = (f, dt, t, w, h, px, py, radius, rand) => {
   return f
 }
 
-// Storyboard timing in ms from the moment the footer comes into view.
 export const timeline = (letters, crew) => {
   const L = Math.max(0, Math.floor(letters) || 0)
   const C = Math.max(0, Math.floor(crew) || 0)
@@ -97,7 +95,6 @@ export const ACCENT = {
   bread: '#f2c48d', leaf: '#5fb247',
 }
 
-// Each kind is drawn in its own units: base centre at (0,0), up is negative, ~144 units per cap height.
 export const ART = {
   yeti: {
     k: 1,
@@ -247,7 +244,6 @@ export const ART = {
   },
 }
 
-// Each doodle in a 32-unit box centred on (0, 0).
 export const doodleSvg = (kind) => {
   switch (kind) {
     case 'gem':

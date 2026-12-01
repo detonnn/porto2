@@ -106,13 +106,12 @@ export default {
       startY: 0,
       deltaX: 0,
       deltaY: 0,
-      throwing: null, // 'left' | 'right' | 'down' | null
+      throwing: null,
       threshold: 110,
     };
   },
   computed: {
     visibleCards() {
-      // top 3 cards of the deck, in stack order
       const n = Math.min(3, this.queue.length);
       return this.queue.slice(0, n);
     },
@@ -138,7 +137,6 @@ export default {
           transition = "none";
         if (this.throwing) {
           if (this.throwing === "down") {
-            // tombol < >: kartu jatuh lurus ke bawah, tanpa miring
             dy = 560;
             rotate = 0;
           } else {
@@ -163,7 +161,6 @@ export default {
           cursor: this.dragging ? "grabbing" : "grab",
         };
       }
-      // stacked cards behind the top one — static, no transition (avoids weird cross-screen animation)
       const scale = 1 - stackIndex * 0.04;
       const offsetY = stackIndex * 10;
       return {
@@ -183,12 +180,10 @@ export default {
       this.deltaX = 0;
       this.deltaY = 0;
       this._pid = e.pointerId;
-      // capture ke card ini aja -> move/up cuma dikirim ke card, elemen lain (hero/widget/header) ga kena
       try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
     },
     onPointerMove(e) {
       if (!this.dragging || e.pointerId !== this._pid) return;
-      // batch ke 1x per frame: pointermove di HP bisa 120Hz+, tiap event = re-render Vue = lag
       this._mx = e.clientX;
       this._my = e.clientY;
       if (this._raf) return;
@@ -204,11 +199,10 @@ export default {
       this.dragging = false;
       if (this._raf) { cancelAnimationFrame(this._raf); this._raf = 0; }
       if (e.type !== "pointercancel") {
-        this.deltaX = e.clientX - this.startX; // posisi final akurat
+        this.deltaX = e.clientX - this.startX;
         this.deltaY = e.clientY - this.startY;
       }
       try { e.currentTarget.releasePointerCapture(e.pointerId); } catch {}
-      // pointercancel (browser ambil alih buat scroll vertikal) = batal, snap back
       if (e.type === "pointercancel") {
         this.deltaX = 0;
         this.deltaY = 0;
@@ -225,17 +219,14 @@ export default {
     },
     triggerThrow(direction) {
       if (this.throwing || this.dragging) return;
-      // arrow kanan = next (forward), kiri = back — sebelumnya kebalik
       this.commitThrowDown(direction === "right");
     },
     commitThrowDown(forward) {
       this.throwing = "down";
       setTimeout(() => {
         if (forward) {
-          // forward: front card goes to the back of the deck
           this.queue.push(this.queue.shift());
         } else {
-          // backward: last card comes back to the front
           this.queue.unshift(this.queue.pop());
         }
         this.throwing = null;
@@ -247,10 +238,8 @@ export default {
       this.throwing = direction;
       setTimeout(() => {
         if (direction === "left") {
-          // forward: front card goes to the back of the deck
           this.queue.push(this.queue.shift());
         } else {
-          // backward: last card comes back to the front
           this.queue.unshift(this.queue.pop());
         }
         this.throwing = null;
@@ -263,7 +252,6 @@ export default {
 </script>
 
 <style scoped>
-/* kartu yang di-drag/dilempar keluar layar jangan bikin halaman melebar (penyebab hero/header/widget ikut geser) */
 .portfolio {
   overflow: hidden;
 }
@@ -305,7 +293,7 @@ export default {
 
 .swipe-card--top {
   cursor: grab;
-  touch-action: pan-y; /* horizontal buat JS, vertical tetep scroll halaman */
+  touch-action: pan-y;
 }
 
 .swipe-card__img {

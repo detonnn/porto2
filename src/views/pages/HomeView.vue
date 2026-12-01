@@ -101,7 +101,6 @@ export default {
             let idx = 0
             for (let w = 0; w < wi; w++) idx += words[w].length
             idx += ci
-            // ponytail: base 0.06 biar huruf pertama (I) gak pop instant, ikut wave
             return (idx * 0.028 + 0.06).toFixed(3)
         },
         parseRgb(colorString) {
@@ -124,7 +123,6 @@ export default {
         const stroke = { r: 255, g: 255, b: 255 }
 
         const resolveColor = () => {
-            // pakai --text / --green biar sinkron sama terminal.css light/dark
             const probe = document.createElement('div')
             probe.style.display = 'none'
             document.body.appendChild(probe)
@@ -133,7 +131,6 @@ export default {
             if (c) Object.assign(stroke, c)
             else {
                 const dark = document.documentElement.classList.contains('dark') || document.body.classList.contains('light-theme') === false
-                // fallback: dark=putih, light=hitam kebiruan
                 Object.assign(stroke, dark ? { r: 230, g: 235, b: 245 } : { r: 31, g: 42, b: 58 })
             }
             probe.remove()
@@ -194,7 +191,6 @@ export default {
             ctx.stroke()
         }
 
-        // ponytail: event-driven draw, tanpa RAF loop tiap frame — hemat CPU
         const isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches
         let ticking = false
         const scheduleDraw = () => {
@@ -224,13 +220,11 @@ export default {
             if (isInsideHome) scheduleDraw()
         }
 
-        // throttle mousemove 30fps di mobile sudah via isCoarse guard, desktop rAF throttle
         window.addEventListener('mousemove', onMove, { passive: true })
         window.addEventListener('resize', debouncedResize)
         window.addEventListener('scroll', onScroll, { passive: true })
         if (window.lenis && typeof window.lenis.on === 'function') window.lenis.on('scroll', onScroll)
         home.addEventListener('mouseleave', onLeave)
-        // kalau pointer masuk navbar (fixed header) arrow otomatis hilang karena isInsideHome=false, tapi jaga-jaga:
         const header = document.getElementById('header')
         if (header) header.addEventListener('mouseenter', onLeave)
 

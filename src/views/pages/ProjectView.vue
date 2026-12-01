@@ -12,7 +12,6 @@
                     </a>
                 </div>
 
-                <!-- ponytail: ukuran asli di-reserve biar gambar lazy gak nambah 316px pas load (contact ikut ngeser) -->
                 <img :src="project.image" alt="" class="project__img" width="139" height="200" loading="lazy" decoding="async">
             </div>
         </div>
@@ -38,14 +37,12 @@ export default {
         const el = this.$refs.discount
         if (!el) return
         const path = el.querySelector('.project__discount-draw path')
-        // dash length must match the real path length, else the stroke looks frozen
         if (path) el.style.setProperty('--draw-len', Math.ceil(path.getTotalLength()))
         const reveal = () => el.classList.add('is-drawn')
         if (!('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             reveal()
             return
         }
-        // toggle (not one-shot) so the draw replays every time the section comes back
         this._drawIO = new IntersectionObserver(([e]) => el.classList.toggle('is-drawn', e.isIntersecting), { threshold: 0.6 })
         this._drawIO.observe(el)
     },

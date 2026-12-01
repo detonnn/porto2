@@ -45,7 +45,6 @@
             </div>
 
             <div class="nav__btns">
-                <!-- theme change button -->
                 <i class="uil uil-sun change-theme" id="theme-button"></i>
                 <div class="nav__toggle" id="nav-toggle">
                     <i class="uil uil-apps"></i>
@@ -77,7 +76,6 @@ export default {
         return { moving: false }
     },
     mounted() {
-        // ponytail: widget lagu di HP mengecil (icon doang) saat user scroll/swipe, melebar lagi setelah diem ~1.2 detik
         this._idle = null
         this.onMove = () => {
             this.moving = true

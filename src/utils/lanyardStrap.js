@@ -1,10 +1,4 @@
-/**
- * Printed strap texture, ported 1:1 from the React LanyardBadge.
- * Only change: the two font stacks are passed in via `opts` instead of
- * module constants, so the page can use its own monospace.
- */
 
-/** A mandala: rings, petals, a bead circle and a flower in the middle. */
 export function drawMandala(ctx, cx, cy, r) {
   ctx.save()
   ctx.translate(cx, cy)
@@ -42,17 +36,11 @@ export function drawMandala(ctx, cx, cy, r) {
   ctx.restore()
 }
 
-/**
- * The printed strap, `length` css px long, laid out along the canvas height so
- * each rope segment can crop its own slice. Returns a canvas in device px.
- * opts: { color, ink, text, label, plain?, displayFont, scriptFont }
- */
 export function makeStrap(length, width, dpr, opts) {
   const c = document.createElement('canvas')
   c.width = Math.max(1, Math.round(width * dpr))
   c.height = Math.max(1, Math.round(length * dpr))
   const ctx = c.getContext('2d')
-  // strap space: x runs down the strap, y runs across it
   ctx.setTransform(0, dpr, -dpr, 0, c.width, 0)
   ctx.fillStyle = opts.color
   ctx.fillRect(0, 0, length, width)
@@ -74,7 +62,6 @@ export function makeStrap(length, width, dpr, opts) {
     let x = width * 0.4
     let flip = 1
     while (x < length) {
-      // a mandala too big for the strap, so only an arc of it shows
       ctx.globalAlpha = 0.55
       drawMandala(ctx, x + width * 1.3, width * (0.5 + flip * 0.28), width * 1.35)
       x += width * 2.8
@@ -92,7 +79,6 @@ export function makeStrap(length, width, dpr, opts) {
     ctx.restore()
   }
 
-  // woven edges catch a little light
   ctx.globalAlpha = 0.35
   ctx.lineWidth = 1
   ctx.beginPath()

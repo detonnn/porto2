@@ -1,9 +1,7 @@
 const { defineConfig } = require('@vue/cli-service')
 module.exports = defineConfig({
   transpileDependencies: [],
-  // source maps tripled the deploy size and are only useful for debugging
   productionSourceMap: false,
-  // api/ask.js cuma jalan di Vercel; pakai handler yang sama waktu serve lokal
   devServer: {
     setupMiddlewares (middlewares, devServer) {
       devServer.app.post('/api/ask', async (req, res) => {

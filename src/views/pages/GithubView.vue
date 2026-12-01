@@ -235,7 +235,6 @@ export default {
         this.checkTheme()
         this._observer = new MutationObserver(this.checkTheme)
         this._observer.observe(document.body, { attributes: true, attributeFilter: ['class'] })
-        // the contributions request waits for the hello screen; the skeleton stays until then
         if (window.onSiteReady) window.onSiteReady(() => this.fetchContributions())
         else this.fetchContributions()
         window.addEventListener('storage', this.checkStorageLevel)
@@ -276,7 +275,6 @@ export default {
             this.weeks = []; this.monthLabels = []
             this.buildGrid(start, end)
         },
-        // retry + timeout biar kuat di sinyal HP / in-app browser (IG) yang sering telat
         async fetchJson(attempts = 3) {
             const url = `https://github-contributions-api.jogruber.de/v4/${this.username}?y=last`
             let lastErr
@@ -304,7 +302,6 @@ export default {
         async fetchContributions() {
             const CACHE_KEY = 'gh_contrib_cache_v1'
             this.error = false
-            // tampilin cache dulu (kalau ada) biar langsung keliatan, lalu refresh di belakang
             let hasCache = false
             try {
                 const raw = localStorage.getItem(CACHE_KEY)
@@ -329,7 +326,6 @@ export default {
             }
         },
         buildGrid(start, end) {
-            // weeks start on Sunday, same convention as the old heatmap
             const offset = start.getDay()
             const gridStart = addDays(start, -offset)
             this.gridStart = formatDate(gridStart)
@@ -365,9 +361,6 @@ export default {
             const d = parseDate(cell.date)
             const label = d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })
             const count = cell.count || 0
-            // position from the cell's real screen rect (not grid-local coords)
-            // and pick left/right/center alignment so it never gets clipped
-            // by the horizontally-scrolling container near the edges
             const rect = evt.target.getBoundingClientRect()
             const vw = window.innerWidth
             let align = 'center'
@@ -429,7 +422,6 @@ export default {
                 }))
             }
         },
-        // ponytail: game extracted to GithubGame.vue
 
     },
 }
@@ -450,7 +442,7 @@ export default {
 .gh-scroll {
     position: relative;
     overflow-x: auto;
-    overflow-y: visible; /* was clipping the ship: overflow-x:auto alone makes overflow-y implicitly 'auto' too */
+    overflow-y: visible;
     scrollbar-width: none;
     padding-bottom: 0;
     transition: padding-bottom .65s cubic-bezier(0.22, 1, 0.36, 1);
@@ -464,7 +456,6 @@ export default {
 .gh-cell:hover { stroke: var(--text-dim); stroke-width: 1px; }
 
 .gh-game-canvas { position: absolute; top: 0; left: 0; z-index: 2; cursor: crosshair; }
-/* ponytail: smooth start/stop — canvas nge-fade + scale biar ga pop instant */
 .gh-game-enter-active { transition: opacity .55s cubic-bezier(0.22, 1, 0.36, 1), transform .55s cubic-bezier(0.22, 1, 0.36, 1); }
 .gh-game-leave-active { transition: opacity .45s ease, transform .45s ease; }
 .gh-game-enter-from { opacity: 0; transform: scale(0.98); }

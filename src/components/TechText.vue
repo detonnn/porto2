@@ -5,12 +5,6 @@
 </template>
 
 <script setup>
-/**
- * TechText: Vue 3 port of the React Bits <TechText /> component.
- * Canvas wordmark whose letters turn into dashed vector outlines under the pointer.
- * Extras vs. the original: accent/color accept `var(--x)`, theme changes are picked up
- * after CSS transitions settle, and the redraw rate drops to 30fps on weak devices.
- */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { createFrameGovernor } from '../utils/perf'
 import { hash } from '../utils/doodleCrew'
@@ -42,9 +36,7 @@ const props = defineProps({
   intro: { type: String, default: 'none' },
   introDuration: { type: Number, default: 2 },
   guides: { type: Boolean, default: false },
-  // exact layout in container px ({ size, x, baseline }) instead of fit-to-container; lets another scene line up with the letters
   exact: { type: Object, default: null },
-  // for intro="stamp": the letters drop in once `playing` turns true, each after introDelays[charIndex] ms
   playing: { type: Boolean, default: true },
   introDelays: { type: Array, default: () => [] },
 })
@@ -114,7 +106,6 @@ onMounted(() => {
   let cursor = ''
   let introClock = 0
   let introKind = ''
-  // re-entry: the stamp clock must restart when the scene is played again, not just on first mount
   watch(() => props.playing, (now, was) => { if (now && !was) introClock = 0 })
   let introducing = false
   let fontsReady = !document.fonts
@@ -145,7 +136,7 @@ onMounted(() => {
     const current = cs.color || '#000000'
     const pick = (value) => {
       if (!value || INHERIT.test(String(value).trim())) return current
-      const m = /^var\(\s*(--[\w-]+)/.exec(String(value).trim()) // allow CSS variables, e.g. var(--accent)
+      const m = /^var\(\s*(--[\w-]+)/.exec(String(value).trim())
       if (m) return cs.getPropertyValue(m[1]).trim() || current
       return value
     }
@@ -654,7 +645,6 @@ onMounted(() => {
     wakeFn()
   }
 
-  // the "stamp" entrance: each letter drops in with a squash, same storyboard as the old doodle crew wordmark
   const drawStamp = (glyph, u) => {
     const rot = ((hash(glyph.index * 2.3) - 0.5) * 9 * Math.PI) / 180
     let op, ty, sx, sy, r
@@ -687,7 +677,7 @@ onMounted(() => {
   const tick = (now) => {
     raf = 0
     if (gov.skip(now, lastDraw) && alive && visible) {
-      raf = requestAnimationFrame(tick) // 30fps on weak devices
+      raf = requestAnimationFrame(tick)
       return
     }
     lastDraw = now
@@ -710,7 +700,6 @@ onMounted(() => {
     const progress = stamp ? (introClock >= stampEnd ? 1 : 0) : introOn ? clamp01((introClock - INTRO_DELAY) / Math.max(0.3, s.introDuration)) : 1
     introducing = introOn && progress < 1
 
-    // x-ray follows the cursor only while it's over a letter; near-miss and parked cursor keep the auto sweep alive
     const overGlyph = pointer.inside && glyphAt(pointer.x, pointer.y) >= 0
     const sweeping = !introducing && s.sweep && !reducedMotion && dragging < 0 && (!overGlyph || now - lastPointerAt > 2000)
     if (sweeping) clock += dt * s.speed
@@ -969,7 +958,6 @@ onMounted(() => {
     wake()
   })
   intersectionObserver.observe(container)
-  // theme switch: redraw now, and once more after CSS colour transitions have finished
   const onTheme = () => {
     wake()
     clearTimeout(themeTimer)

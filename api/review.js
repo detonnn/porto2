@@ -1,19 +1,12 @@
-// api/review.js — review asli dari form contact
-// GET    -> list review (publik, tanpa email)
-// POST   -> kirim review (name, email, message, rating) -> simpan ke Upstash + email ke owner
-// DELETE -> hapus review (header x-admin-key == ADMIN_KEY), body { id }
-//
-// Env di Vercel: UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN (udah ada),
-//                RESEND_API_KEY, ADMIN_KEY
 import crypto from 'crypto';
 import { redisCmd, redisPipeline } from './_redis.js';
 
 const OWNER_EMAIL = 'ibnudexton@gmail.com';
-const IDX = 'porto2:reviews:idx';   // sorted set (score = timestamp, member = id)
-const DATA = 'porto2:reviews:data'; // hash (id -> json)
+const IDX = 'porto2:reviews:idx';
+const DATA = 'porto2:reviews:data';
 const AVATARS = 9;
 const AVKEY = 'porto2:reviews:avatar';
-const COOLDOWN = 3600;              // 1 jam per IP
+const COOLDOWN = 3600;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const clean = (s, max) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max);
@@ -22,7 +15,6 @@ const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const getIp = req => req.headers['x-forwarded-for']?.split(',')[0]?.trim() || req.socket?.remoteAddress || 'anon';
 const body = req => (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {});
 
-// owner bypass: kalo header x-admin-key cocok ADMIN_KEY, cooldown di-skip (buat testing)
 const isAdmin = req => {
   const admin = process.env.ADMIN_KEY || '';
   const given = String(req.headers['x-admin-key'] || '');
@@ -56,7 +48,6 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      // cache edge 5 dtk: ngurangin hit Redis & load lebih cepat (admin.html pake ?t= biar selalu fresh)
       if (!req.query?.t) res.setHeader('Cache-Control', 'public, s-maxage=5');
       const ids = await redisCmd(['ZREVRANGE', IDX, 0, 29], URL_, TOKEN);
       if (!ids?.length) return res.status(200).json({ reviews: [] });
@@ -67,7 +58,6 @@ export default async function handler(req, res) {
 
     if (req.method === 'POST') {
       const b = body(req);
-      // (honeypot dibuang: autofill browser dalam Instagram ngisi field tersembunyi => review asli ikut ketolak. Anti-spam cukup cooldown per IP)
       const name = clean(b.name, 40);
       const email = clean(b.email, 100);
       const message = clean(b.message, 500);
@@ -78,14 +68,13 @@ export default async function handler(req, res) {
 
       const rlKey = `porto2:reviews:rl:${sha(getIp(req))}`;
       const owner = isAdmin(req);
-      // 1 round-trip: cek cooldown + ambil nomor avatar sekaligus (lebih cepet, terutama di jaringan HP)
       let n;
       if (owner) {
         n = await redisCmd(['INCR', AVKEY], URL_, TOKEN);
       } else {
         const [ok, c] = await redisPipeline([['SET', rlKey, '1', 'NX', 'EX', COOLDOWN], ['INCR', AVKEY]], URL_, TOKEN);
         if (!ok) {
-          const [, ttl] = await redisPipeline([['DECR', AVKEY], ['TTL', rlKey]], URL_, TOKEN); // balikin nomor avatar yang kepake
+          const [, ttl] = await redisPipeline([['DECR', AVKEY], ['TTL', rlKey]], URL_, TOKEN);
           return res.status(429).json({ error: 'Cooldown 1 jam per review', retryAfter: Math.max(ttl, 1) });
         }
         n = c;
@@ -109,21 +98,18 @@ export default async function handler(req, res) {
         if (!owner) await redisCmd(['DEL', rlKey], URL_, TOKEN).catch(() => {});
         throw e;
       }
-      // simpen 200 review terbaru aja (cuma dicek kalo udah lewat)
       if (card > 200) {
         try {
           const old = await redisCmd(['ZRANGE', IDX, 0, card - 201], URL_, TOKEN);
           if (old?.length) await redisPipeline([['ZREM', IDX, ...old], ['HDEL', DATA, ...old]], URL_, TOKEN);
         } catch (e) { console.error('trim fail', e); }
       }
-      // balas dulu ke pengunjung (review udah kesimpen), baru kirim email
       res.status(200).json({ ok: true, review });
       await sendMail({ name, email, message, rating }).catch(e => console.error('mail fail', e));
       return;
     }
 
     if (req.method === 'DELETE') {
-      // batasin tebak password: max 10 gagal / 15 menit / IP
       const failKey = `porto2:reviews:fail:${sha(getIp(req))}`;
       const fails = parseInt(await redisCmd(['GET', failKey], URL_, TOKEN) || '0', 10);
       if (fails >= 10) return res.status(429).json({ error: 'Terlalu banyak percobaan, tunggu 15 menit' });

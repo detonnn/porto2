@@ -1,13 +1,9 @@
-// api/ask.js
-// Fallback AI untuk chat: cuma dipanggil kalau keywordmatch client gagal.
-// Key Groq hanya dibaca di server, tidak pernah dikirim ke browser.
 import crypto from 'crypto';
 import { redisPipeline } from './_redis.js';
 
 const MAX_MSG = 300;
 const MAX_CONTEXT = 1500;
 const DEFAULT_MODELS = 'openai/gpt-oss-20b,openai/gpt-oss-120b,qwen/qwen3.8-27b';
-// shortcut: rate limit in-memory per instance — ganti store bersama kalau butuh limit global.
 const _rl = new Map();
 const STOP = new Set(['yang', 'apa', 'dexton', 'siapa', 'dan', 'di', 'ke', 'ini', 'itu', 'kamu', 'aku', 'untuk', 'dari', 'adalah', 'bisa', 'ada']);
 
@@ -22,7 +18,6 @@ function rateLimited(ip) {
   return false;
 }
 
-// konteks dari klien = data tidak tepercaya; cuma potongan relevan yang dikirim
 function trimContext(raw, question) {
   const text = typeof raw === 'string' ? raw.slice(0, 6000) : '';
   const words = [...new Set((question.toLowerCase().match(/[a-z0-9]+/g) || []).filter(w => w.length > 2 && !STOP.has(w)))];
@@ -69,7 +64,6 @@ export default async function handler(req, res) {
   const key = (process.env.GROQ_API_KEY || '').trim();
   if (!key) return res.status(503).json({ error: 'AI belum dikonfigurasi' });
 
-  // GROQ_MODEL lama sengaja diabaikan; urutan model menentukan fallback limit.
   const models = (process.env.GROQ_MODELS || DEFAULT_MODELS).split(',')
     .map(m => m.trim())
     .filter(Boolean);
@@ -132,12 +126,10 @@ export default async function handler(req, res) {
           },
         ],
       };
-      // gpt-oss: reasoning_format tidak didukung Groq, reasoning dimatikan lewat include_reasoning.
       if (model.startsWith('openai/gpt-oss-')) {
         body.reasoning_effort = 'low';
         body.include_reasoning = false;
       } else if (model === 'qwen/qwen3.8-27b') {
-        // qwen3.8: reasoning_format hidden = hanya jawaban final yang masuk content.
         body.reasoning_effort = 'low';
         body.reasoning_format = 'hidden';
       }

@@ -46,7 +46,6 @@ export const musicState = reactive({
 let audioEl = null;
 let endedListeners = [];
 
-// ponytail: pub-sub sederhana, ganti event bus kalau listener makin banyak
 export function onTrackEnded(cb) {
   endedListeners.push(cb);
   return () => {
@@ -61,7 +60,6 @@ function handleEnded() {
     try {
       cb(finished);
     } catch {
-      /* abaikan */
     }
   });
 }
@@ -71,7 +69,6 @@ function getAudio() {
     audioEl = new Audio();
     audioEl.addEventListener("ended", handleEnded);
     audioEl.addEventListener("pause", () => {
-      // keep UI in sync if paused from outside our own controls (e.g. OS media keys)
       if (!audioEl.ended) musicState.isPlaying = false;
     });
     audioEl.addEventListener("play", () => {
@@ -125,10 +122,6 @@ export function stopMusic() {
   musicState.currentIndex = -1;
 }
 
-/**
- * Toggle play/pause. Kalau belum ada track yang dipilih, mulai dari track pertama.
- * Return: 'no-tracks' | 'playing' | 'paused'
- */
 export function toggleMusic() {
   if (!hasTracks()) return "no-tracks";
   const audio = getAudio();

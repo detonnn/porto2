@@ -298,7 +298,6 @@ const REACTIONS = [
   { key: "hmm", emoji: "❓" },
 ];
 
-// label = teks tombol (pertanyaan dari bot), send = pesan yang dikirim user
 const QUICK_REPLIES = [
   {
     key: "q1",
@@ -399,7 +398,6 @@ const ANSWERS = {
     "Nih playlist kesukaannya, tinggal pilih mau dengerin yang mana:",
 };
 
-// Kata kunci yang mentrigger munculnya PLAYLIST (bukan langsung muter).
 const MUSIC_PLAY_KEYWORDS = [
   "music",
   "musik",
@@ -422,7 +420,6 @@ const MUSIC_PLAY_KEYWORDS = [
   "denger lagu",
 ];
 
-// Kata kunci buat berhenti — ini langsung dieksekusi, gak perlu playlist.
 const MUSIC_STOP_KEYWORDS = [
   "stop musik",
   "pause musik",
@@ -828,7 +825,6 @@ export default {
     this.stopListenEnded = onTrackEnded(this.handleTrackEnded);
     document.addEventListener("click", this.onDocClick);
 
-    // Pre-initialize audio elements — send/recive butuh bunyi instan, jangan preload none
     this.audioElements = {
       send: new Audio("/frontend/assets/audio/send.MP3"),
       recive: new Audio("/frontend/assets/audio/recive.MP3"),
@@ -841,7 +837,6 @@ export default {
       } catch (e) {}
     });
 
-    // ponytail: prime real audio sekali, tanpa dummy player yang diputar tiap klik
     let _realPrimed = false;
     const unlockAll = () => {
       unlockAudioContext();
@@ -917,7 +912,6 @@ export default {
         !e.target.closest(".chatbot-avatar")
       )
         this.colorPickerOpen = false;
-      // Klik tombol ganti tema jangan nutup widget assistant
       if (e.target.closest && e.target.closest("#theme-button")) return;
       if (this.isOpen && !this.$el.contains(e.target)) this.closeChat();
     },
@@ -926,7 +920,6 @@ export default {
     },
     openChat() {
       this.isOpen = true;
-      // ponytail: frame pertama buat panel kebuka dulu, baru mascot (WebGL) dipasang
       if (!this.mascotMounted)
         requestAnimationFrame(() =>
           requestAnimationFrame(() => (this.mascotMounted = true)),
@@ -1008,7 +1001,6 @@ export default {
         "Santai aja, butuh info kontak atau mau liat project Dexton yang lain?",
         "Ada yang kurang jelas tentang portfolio ini? Tanyain aja ya!",
       ];
-      // ponytail: promo fitur review cuma tampil 1x per pengunjung (flag localStorage), sisanya idle biasa
       const promo =
         "Info: sekarang kamu bisa kirim review asli ke portfolio ini. Isi form di bagian contact, kasih bintang sesuka kamu, dan review-nya langsung tampil di reviews.log.";
       let seen = this.promoShown;
@@ -1068,7 +1060,6 @@ export default {
         playlist: playlist || null,
         reaction: null,
       });
-      // Sound effect hanya untuk pesan bot yang sudah selesai (bukan saat typing)
       if (sender === "bot") {
         this.playAudio("recive.mp3");
         this.flashMascotDone();
@@ -1089,14 +1080,12 @@ export default {
     },
     playAudio(fileName) {
       const key = fileName.split(".")[0].toLowerCase();
-      // reuse primed element — new Audio() tiap play ke-block di iOS
       let audio = this.audioElements[key];
       if (!audio) {
         audio = new Audio(`/frontend/assets/audio/${key}.MP3`);
         audio.preload = "auto";
         audio.volume = 0.5;
         this.audioElements[key] = audio;
-        // prime the new element immediately if already interacted
         if (
           navigator.userActivation &&
           navigator.userActivation.hasBeenActive
@@ -1119,7 +1108,6 @@ export default {
       const p = audio.play();
       if (p && p.catch)
         p.catch(() => {
-          // transient activation habis — retry di gesture berikutnya
           const retry = () => {
             audio.currentTime = 0;
             audio.play().catch(() => {});
@@ -1139,8 +1127,6 @@ export default {
         e.target.closest("a,button,.chatbot-playlist,.pl-row")
       )
         return;
-      // jika bar mau dibuka, cek apakah pesan dekat header ( < 70px dari top body )
-      // kalau iya, flip bar ke bawah biar ga ketutup header
       const willOpen = this.activeReact !== i;
       if (willOpen) {
         this.$nextTick(() => {
@@ -1160,7 +1146,6 @@ export default {
     setReaction(i, key) {
       const m = this.messages[i];
       if (!m) return;
-      // ponytail: klik emoji yang sama = batalin reaksi
       m.reaction = m.reaction === key ? null : key;
       this.activeReact = null;
     },
@@ -1181,7 +1166,6 @@ export default {
     onBodyScroll() {
       const body = this.$refs.body;
       if (!body) return;
-      // ponytail: threshold 40px — toleransi rounding + typing indicator
       this.isNearBottom =
         body.scrollHeight - body.scrollTop - body.clientHeight < 40;
     },
@@ -1202,7 +1186,7 @@ export default {
         this.typingTimer = null;
         this.typing = false;
         cb();
-        this.resetOnlineTimer(); // abis ngebales, balik offline kalau ga ada aktivitas
+        this.resetOnlineTimer();
         this.$nextTick(() => this._flushQueue());
       }, d);
     },
@@ -1227,7 +1211,6 @@ export default {
           JSON.stringify(hist.slice(0, 8)),
         );
       } catch {
-        // storage penuh / diblokir — chat tetap jalan, riwayat aja yang skip
       }
     },
     showHistory() {
@@ -1268,7 +1251,6 @@ export default {
     isTrackPlaying(index) {
       return this.musicPlaying && musicState.currentIndex === index;
     },
-    // Kalau user minta musik lewat chat -> tampilin playlist, JANGAN langsung muter.
     showPlaylist() {
       if (!hasTracks()) {
         this.addMessage(ANSWERS.ansMusicNoTracks, "bot");
@@ -1284,7 +1266,6 @@ export default {
       }));
       this.addMessage(ANSWERS.ansMusicPlaylistIntro, "bot", null, options);
     },
-    // User pilih salah satu lagu dari tombol playlist di dalam chat.
     selectTrack(index) {
       const track = MUSIC_TRACKS[index];
       if (!track) return;
@@ -1296,7 +1277,6 @@ export default {
         );
       });
     },
-    // Lagu selesai natural (bukan di-stop user) -> kasih tau, JANGAN auto-next.
     handleTrackEnded(track) {
       if (!this.chatInitialized) return;
       const label = track ? `"${track.title}" — ${track.artist}` : "Lagunya";
@@ -1307,7 +1287,6 @@ export default {
         );
       });
     },
-    // Tombol toggle manual di header chatbot — on/off langsung, gak perlu ketik apa-apa.
     handleMusicToggleClick() {
       const result = toggleMusic();
       if (!this.isOpen || !this.chatInitialized) return;
@@ -1341,7 +1320,6 @@ export default {
         lower.includes("whats app") ||
         lower.includes("w a");
       if (isWhatsapp) {
-        // jangan override kalau user jelas mau nav: "bawa ke about" bukan "wa"
         const navHit = [
           "bawa ke",
           "arahin ke",
@@ -1396,7 +1374,6 @@ export default {
         this._flushQueue();
       }
     },
-    // ponytail: helper — cuma balas bot, tanpa add user msg (dipakai buat queue spam)
     async _replyBot(displayText, forcedAnswerKey) {
       const themeIntent = this.detectThemeIntent(displayText);
       if (themeIntent) {
@@ -1530,7 +1507,6 @@ export default {
             typeof data.reply === "string" ? data.reply.trim().slice(0, 600) : "";
           if (text) reply = text;
         } catch {
-          // error mentah jangan sampai ke user — pakai jawaban lama
         } finally {
           this.pendingReply = false;
           clearTimeout(timer);
@@ -1545,7 +1521,6 @@ export default {
       this.spamTimes = this.spamTimes.filter((t) => now - t < 3000);
       this.spamTimes.push(now);
       const busy = this.typing || this.pendingReply;
-      // spam = 3+ chat dalam 3 detik, ATAU chat ke-2 pas bot masih sibuk
       const isSpam = this.spamTimes.length >= 3 || (busy && !!this.spamQueue);
 
       this._pushUser(displayText);
@@ -1563,7 +1538,7 @@ export default {
             this.spamWarnScheduled = false;
           }, 4000);
         }
-        this._flushQueue(); // no-op kalau bot masih sibuk, otomatis jalan pas selesai
+        this._flushQueue();
         return;
       }
 
@@ -1573,7 +1548,6 @@ export default {
       this.activeReact = null;
       this._beginReply(displayText, forcedAnswerKey);
     },
-    // off -> on (delay tipis) dulu, baru callback (typing + balas)
     _goOnline(cb) {
       this.pendingReply = true;
       this.isOnline = false;
@@ -1613,7 +1587,7 @@ export default {
             900,
           ),
         );
-        return; // abis warning, showTyping manggil _flushQueue lagi
+        return;
       }
       this.inflight = null;
       const q = this.spamQueue;
@@ -1637,7 +1611,6 @@ export default {
 .chatbot-msg {
   overflow: visible;
 }
-/* ponytail: scale di row (bukan bubble) biar gak tabrakan sama entrance animation bubble */
 .chatbot-msg-row {
   display: flex;
   width: 100%;
@@ -1797,14 +1770,12 @@ body.light-theme .chatbot-react-badge {
   background: var(--bg-elev-2);
 }
 
-/* === Playlist layout — port dari playlist-layout.html === */
 .chatbot-playlist {
   display: flex;
   flex-direction: column;
   gap: 0;
   margin-top: 10px;
   animation: chatbotMsgIn 0.3s ease both;
-  /* biar playlist mentok ke tepi bubble, override padding bubble */
   margin-left: -4px;
   margin-right: -4px;
 }

@@ -16,7 +16,6 @@
                 </div>
             </div>
             <div class="qualification__sections">
-                <!--==================== EDUCATION ====================-->
                 <div class="qualification__content qualification__active" data-content id="education">
                     <div class="qualification__data" v-for="(item, i) in qualification.education" :key="'edu' + i">
                         <div>
@@ -35,7 +34,6 @@
                     </div>
                 </div>
 
-                <!--==================== WORK ====================-->
                 <div class="qualification__content" data-content id="work">
                     <div class="qualification__data" v-for="(item, i) in qualification.work" :key="'work' + i">
                         <div></div>
