@@ -41,6 +41,10 @@ export const musicState = reactive({
   isPlaying: false,
   currentIndex: -1,
   currentTrack: null,
+  assistantOpen: false,
+  playerOpen: false,
+  currentTime: 0,
+  duration: 0,
 });
 
 let audioEl = null;
@@ -74,6 +78,17 @@ function getAudio() {
     audioEl.addEventListener("play", () => {
       musicState.isPlaying = true;
     });
+    audioEl.addEventListener("timeupdate", () => {
+      musicState.currentTime = audioEl.currentTime || 0;
+      musicState.duration = audioEl.duration || 0;
+    });
+    audioEl.addEventListener("loadedmetadata", () => {
+      musicState.duration = audioEl.duration || 0;
+    });
+    audioEl.addEventListener("durationchange", () => {
+      musicState.duration = audioEl.duration || 0;
+    });
+    window.__dmpAudio = audioEl;
   }
   return audioEl;
 }
@@ -90,6 +105,8 @@ export function playTrack(index = 0) {
   const audio = getAudio();
   musicState.currentIndex = i;
   musicState.currentTrack = track;
+  musicState.currentTime = 0;
+  musicState.duration = 0;
   audio.src = track.src;
   audio.play().catch(() => {
     musicState.isPlaying = false;
@@ -120,6 +137,8 @@ export function stopMusic() {
   musicState.isPlaying = false;
   musicState.currentTrack = null;
   musicState.currentIndex = -1;
+  musicState.currentTime = 0;
+  musicState.duration = 0;
 }
 
 export function toggleMusic() {

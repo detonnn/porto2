@@ -53,7 +53,7 @@
         </nav>
 
         <transition name="now-playing-fade">
-            <div class="now-playing" v-if="currentTrack" :class="{ paused: !musicPlaying, 'is-moving': moving }" @click="toggleTrack" :title="musicPlaying ? 'Mute musik' : 'Putar musik'">
+            <div class="now-playing" v-if="currentTrack" :class="{ paused: !musicPlaying, 'is-moving': moving }" @click="openPlayer" title="Buka music player">
                 <div class="now-playing__mini"><i class="uil now-playing__icon" :class="musicPlaying ? 'uil-music' : 'uil-volume-mute'"></i></div>
                 <div class="now-playing__full">
                     <i class="uil now-playing__icon" :class="musicPlaying ? 'uil-music' : 'uil-volume-mute'"></i>
@@ -68,7 +68,7 @@
 </template>
 
 <script>
-import { musicState, toggleMusic } from '../../components/musicPlayer';
+import { musicState } from '../../components/musicPlayer';
 
 export default {
     name: 'Header',
@@ -98,8 +98,8 @@ export default {
         },
     },
     methods: {
-        toggleTrack() {
-            toggleMusic();
+        openPlayer() {
+            musicState.playerOpen = !musicState.playerOpen;
         },
     },
 }

@@ -25,6 +25,7 @@
 
         <footerr/>
         
+        <dither-music-player/>
         <ai-assistant/>
 </template>
 
@@ -44,9 +45,10 @@ import Footerr from './pages/FooterView.vue';
 const Github = defineAsyncComponent(() => import('./pages/GithubView.vue'))
 const Portfolio = defineAsyncComponent(() => import('./pages/PortfolioView.vue'))
 const AiAssistant = defineAsyncComponent(() => import('../components/AiAssistant.vue'))
+const DitherMusicPlayer = defineAsyncComponent(() => import('../components/DitherMusicPlayer.vue'))
 
 export default {
-    components: {Headerr, Home, About, Skills, Github, Qualification, Services, Portfolio, Project, Testimonial, Contact, Footerr, AiAssistant},
+    components: {Headerr, Home, About, Skills, Github, Qualification, Services, Portfolio, Project, Testimonial, Contact, Footerr, AiAssistant, DitherMusicPlayer},
     name: 'Master',
 };
 </script>
