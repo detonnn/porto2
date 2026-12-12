@@ -14,7 +14,7 @@
                 </component>
             </div>
 
-            <form class="contact__form grid" @submit.prevent="send" novalidate>
+            <form class="contact__form grid" @submit.prevent="sendMessage" novalidate>
                 <div class="contact__inputs grid">
                     <div class="contact__content">
                         <label for="contact-name" class="contact__label">name *</label>
@@ -32,17 +32,24 @@
                 </div>
 
                 <div class="contact__rating" role="radiogroup" aria-label="Rate your experience" @mouseleave="hover = 0">
-                    <span class="contact__rating-label">rating *</span>
+                    <span class="contact__rating-label">rating</span>
                     <button v-for="n in 5" :key="n" type="button" class="contact__star" :class="{ on: n <= (hover || form.rating), pop: popStar === n }" role="radio" :aria-checked="n === form.rating" :aria-label="`Rate ${n} out of 5`" @mouseenter="hover = n" @click="setRating(n)">★</button>
                 </div>
 
                 <div>
-                    <button type="submit" class="button button--flex" :disabled="sending" :class="{ 'button--error': showError, 'shake': shake }" :style="showError ? 'background:var(--red,#ff5a5a);border-color:var(--red,#ff5a5a);color:#fff' : ''">
-                        {{ sent ? '✓ delivered' : sending ? 'sending…' : showError ? '✗ fill all fields!' : 'send --message' }}
-                        <i class="uil button__icon" :class="sent ? 'uil-check' : showError ? 'uil-exclamation-triangle' : 'uil-message'"></i>
-                    </button>
+                    <div class="contact__actions">
+                        <button type="submit" class="button button--flex" :disabled="!!sending" :class="{ 'button--error': showError && errorFor === 'message', 'shake': shake && errorFor === 'message' }" :style="showError && errorFor === 'message' ? 'background:var(--red,#ff5a5a);border-color:var(--red,#ff5a5a);color:#fff' : ''">
+                            {{ sent === 'message' ? '✓ sent' : sending === 'message' ? 'sending…' : 'send --message' }}
+                            <i class="uil button__icon" :class="sent === 'message' ? 'uil-check' : 'uil-message'"></i>
+                        </button>
+                        <button type="button" class="button button--flex" :disabled="!!sending" :class="{ 'button--error': showError && errorFor === 'review', 'shake': shake && errorFor === 'review' }" :style="showError && errorFor === 'review' ? 'background:var(--red,#ff5a5a);border-color:var(--red,#ff5a5a);color:#fff' : ''" @click="sendReview">
+                            {{ sent === 'review' ? '✓ sent' : sending === 'review' ? 'sending…' : 'send --review' }}
+                            <i class="uil button__icon" :class="sent === 'review' ? 'uil-check' : 'uil-star'"></i>
+                        </button>
+                    </div>
                     <p v-if="error" style="margin-top:.6rem;color:var(--red,#ff5a5a);font-size:var(--small-font-size)">{{ error }}</p>
-                    <p v-if="sent" style="margin-top:.6rem;color:var(--green);font-size:var(--small-font-size)">✓ Review terkirim — makasih! Udah muncul di reviews.log</p>
+                    <p v-if="sent === 'review'" style="margin-top:.6rem;color:var(--green);font-size:var(--small-font-size)">✓ Review terkirim — makasih! Udah muncul di reviews.log</p>
+                    <p v-if="sent === 'message'" style="margin-top:.6rem;color:var(--green);font-size:var(--small-font-size)">✓ Pesan terkirim ke email — makasih!</p>
                 </div>
             </form>
         </div>
@@ -55,10 +62,7 @@ import data from '../../data/portfolio.json'
 export default {
     name: 'Contact',
     data() {
-        return { contact: data.contact, form: { name: '', email: '', message: '', rating: 0 }, hover: 0, popStar: 0, sending: false, sent: false, error: '', showError: false, shake: false, msgFocus: false }
-    },
-    computed: {
-        canSend() { return this.form.name && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email) && this.form.message }
+        return { contact: data.contact, form: { name: '', email: '', message: '', rating: 0 }, hover: 0, popStar: 0, sending: '', sent: '', error: '', errorFor: '', showError: false, shake: false, msgFocus: false }
     },
     methods: {
         contactHref(info) {
@@ -71,23 +75,41 @@ export default {
             this.form.rating = n; this.popStar = n
             setTimeout(() => { this.popStar = 0 }, 300)
         },
-        triggerError(msg) {
-            this.error = msg; this.showError = true; this.shake = true
+        triggerError(action, msg) {
+            this.errorFor = action; this.error = msg; this.showError = true; this.shake = true
             setTimeout(() => this.shake = false, 400)
             setTimeout(() => { this.showError = false; this.error = '' }, 2500)
         },
-        send() {
-            if (this.sending || this.sent) return
-            if (!this.form.name) return this.triggerError('⚠ Harap isi kolom contact terlebih dahulu — name required.')
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email)) return this.triggerError('⚠ Harap isi kolom contact terlebih dahulu — valid email required.')
-            if (!this.form.message) return this.triggerError('⚠ Harap isi kolom contact terlebih dahulu — message required.')
-            if (!this.form.rating) return this.triggerError('⚠ Kasih bintang dulu — rating required.')
-            this.error = ''; this.showError = false; this.sending = true
-            fetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (() => { try { return localStorage.getItem('porto2_admin') || '' } catch (e) { return '' } })() }, body: JSON.stringify(this.form) })
+        fail(action, d, fallback) {
+            if (d.retryAfter) return this.triggerError(action, `⚠ Tunggu ${Math.ceil(d.retryAfter / 60)} menit lagi.`)
+            this.triggerError(action, '⚠ ' + (d.error || fallback))
+        },
+        sendMessage() {
+            if (this.sending) return
+            if (!this.form.name) return this.triggerError('message', '⚠ Harap isi kolom contact terlebih dahulu — name required.')
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.form.email)) return this.triggerError('message', '⚠ Harap isi kolom contact terlebih dahulu — valid email required.')
+            if (!this.form.message) return this.triggerError('message', '⚠ Harap isi kolom contact terlebih dahulu — message required.')
+            this.error = ''; this.showError = false; this.sending = 'message'
+            fetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type: 'message', name: this.form.name, email: this.form.email, message: this.form.message }) })
                 .then(async r => {
                     const d = await r.json().catch(() => ({}))
-                    if (r.status === 429) return this.triggerError(`⚠ Tunggu ${Math.ceil((d.retryAfter || 3600) / 60)} menit lagi buat kirim review berikutnya.`)
-                    if (!r.ok) return this.triggerError('⚠ ' + (d.error || 'Gagal kirim, coba lagi.'))
+                    if (!r.ok) return this.fail('message', d, 'Gagal kirim, coba lagi.')
+                    this.sent = 'message'; this.form.message = ''
+                    setTimeout(() => { if (this.sent === 'message') this.sent = '' }, 4000)
+                })
+                .catch(() => this.triggerError('message', '⚠ Koneksi bermasalah, coba lagi.'))
+                .finally(() => { this.sending = '' })
+        },
+        sendReview() {
+            if (this.sending) return
+            if (!this.form.name) return this.triggerError('review', '⚠ Harap isi kolom contact terlebih dahulu — name required.')
+            if (!this.form.message) return this.triggerError('review', '⚠ Harap isi kolom contact terlebih dahulu — message required.')
+            if (!this.form.rating) return this.triggerError('review', '⚠ Kasih bintang dulu — rating required.')
+            this.error = ''; this.showError = false; this.sending = 'review'
+            fetch('/api/review', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-key': (() => { try { return localStorage.getItem('porto2_admin') || '' } catch (e) { return '' } })() }, body: JSON.stringify({ ...this.form, type: 'review' }) })
+                .then(async r => {
+                    const d = await r.json().catch(() => ({}))
+                    if (!r.ok) return this.fail('review', d, 'Gagal kirim, coba lagi.')
                     if (d.review) window.dispatchEvent(new CustomEvent('review:added', { detail: d.review }))
                     setTimeout(() => {
                         const el = document.getElementById('testimonial')
@@ -97,17 +119,18 @@ export default {
                         if (window.lenis && typeof window.lenis.scrollTo === 'function') window.lenis.scrollTo(el, { offset: -70, duration: 1.1 })
                         else el.scrollIntoView({ behavior: 'smooth', block: 'start' })
                     }, 500)
-                    this.sent = true; this.form = { name: '', email: '', message: '', rating: 0 }
-                    setTimeout(() => { this.sent = false }, 4000)
+                    this.sent = 'review'; this.form = { name: '', email: '', message: '', rating: 0 }
+                    setTimeout(() => { if (this.sent === 'review') this.sent = '' }, 4000)
                 })
-                .catch(() => this.triggerError('⚠ Koneksi bermasalah, coba lagi.'))
-                .finally(() => { this.sending = false })
+                .catch(() => this.triggerError('review', '⚠ Koneksi bermasalah, coba lagi.'))
+                .finally(() => { this.sending = '' })
         }
     }
 }
 </script>
 
 <style scoped>
+.contact__actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .contact__rating { display: flex; align-items: center; gap: .15rem; }
 .contact__rating-label { font-size: var(--small-font-size); margin-right: .5rem; opacity: .8; }
 .contact__star { background: none; border: 0; padding: .1rem .15rem; font-size: 1.7rem; line-height: 1; cursor: pointer; color: var(--text-color-light, #8a8f98); transition: color .15s, transform .15s; }

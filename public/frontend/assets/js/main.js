@@ -220,7 +220,7 @@ async function toggleThemeWithWipe(e) {
 
   await transition.ready;
 
-  // Smooth diagonal wipe — 1100ms (sinkron sama CSS ::view-transition-group 1.1s)
+  // Smooth diagonal wipe — 1500ms (sinkron sama CSS ::view-transition-group 1.5s)
   document.documentElement.animate(
     {
       clipPath: [
@@ -229,7 +229,7 @@ async function toggleThemeWithWipe(e) {
       ],
     },
     {
-      duration: 1100,
+      duration: 1500,
       easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       pseudoElement: "::view-transition-new(root)",
     },
@@ -492,6 +492,9 @@ function initReveal() {
   ];
   const els = document.querySelectorAll(selectors.join(","));
   if (!els.length) return false;
+  // transition-delay cuma buat stagger reveal; wajib dilepas lagi biar transisi
+  // lain (mis. ganti tema) nggak ketunda beda-beda per elemen
+  const clearDelay = (el) => setTimeout(() => { el.style.transitionDelay = ""; }, 1000);
   els.forEach((el, i) => {
     if (!el.classList.contains("reveal")) {
       el.classList.add("reveal");
@@ -499,7 +502,7 @@ function initReveal() {
     }
   });
   if (!("IntersectionObserver" in window)) {
-    els.forEach((el) => el.classList.add("is-visible"));
+    els.forEach((el) => { el.classList.add("is-visible"); clearDelay(el); });
     return true;
   }
   let ready = !!window.__siteReady; // sections stay hidden (skeleton) behind the hello screen
@@ -510,6 +513,7 @@ function initReveal() {
         if (e.isIntersecting && ready) {
           e.target.classList.add("is-visible");
           io.unobserve(e.target);
+          clearDelay(e.target);
         }
       });
     },
@@ -520,8 +524,7 @@ function initReveal() {
     ready = true;
     els.forEach((el) => {
       const r = el.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.92 && r.bottom > 0)
-        el.classList.add("is-visible");
+      if (r.top < window.innerHeight * 0.92 && r.bottom > 0) { el.classList.add("is-visible"); clearDelay(el); }
     });
   };
   if (ready) kick();

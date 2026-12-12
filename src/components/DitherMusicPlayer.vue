@@ -1,24 +1,5 @@
 ﻿<template>
   <div class="dmp">
-    <!-- mobile-only mini popup: muncul saat user diam + musik playing -->
-    <transition name="dmp-mini">
-      <button
-        v-if="showMobileMini"
-        type="button"
-        class="dmp-mini"
-        :aria-label="`Buka player: ${track.title}`"
-        @click="openPlayer"
-      >
-        <img class="dmp-mini__art" :src="track.cover" :alt="track.title" />
-        <span class="dmp-mini__meta">
-          <span class="dmp-mini__eyebrow">Now playing</span>
-          <span class="dmp-mini__title">{{ track.title }}</span>
-          <span class="dmp-mini__artist">{{ track.artist }}</span>
-        </span>
-        <span class="dmp-mini__bars" aria-hidden="true"><span></span><span></span><span></span></span>
-      </button>
-    </transition>
-
     <!-- full widget -->
     <transition name="dmp-pop" @after-enter="layout">
       <section
@@ -181,9 +162,34 @@ function samplePixel(sample, u, v) {
 }
 
 function luminance(r, g, b) {
-  const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  // campuran luma + max channel: warna jenuh (merah/biru gelap) tetap kebaca terang
+  const l = (0.6 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.4 * Math.max(r, g, b)) / 255;
   return clamp01((Math.pow(Math.max(l, 0), 0.9) - 0.5) * 1.25 + 0.5);
 }
+
+const _rgb = new Float32Array(3);
+// sample tanpa alokasi array (sebelumnya bikin GC spike -> freeze di device kentang)
+function fetchRGB(art, u, v, cardAspect, texAspect) {
+  let su = u;
+  let sv = v;
+  if (cardAspect > texAspect) sv = v * (texAspect / cardAspect);
+  else su = (u - 0.5) * (cardAspect / Math.max(texAspect, 0.01)) + 0.5;
+  const x = Math.min(art.w - 1, Math.max(0, Math.floor(su * art.w)));
+  const y = Math.min(art.h - 1, Math.max(0, Math.floor(sv * art.h)));
+  const i = (y * art.w + x) * 4;
+  _rgb[0] = art.data[i];
+  _rgb[1] = art.data[i + 1];
+  _rgb[2] = art.data[i + 2];
+}
+
+// adaptive quality: level naik otomatis kalau device ngelag (persist antar buka-tutup)
+const LOW_END =
+  typeof navigator !== "undefined" &&
+  ((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4);
+const QUALITY = { level: LOW_END ? 1 : 0 };
+const Q_CELL = [1, 1.5, 2, 2];
+const Q_BG_MS = [33, 45, 66, 250];
+const Q_PROG_MS = [30, 33, 40, 50];
 
 function syntheticSpectrum(t, out) {
   for (let i = 0; i < BAND_COUNT; i += 1) {
@@ -300,16 +306,6 @@ export default {
     },
     showCard() {
       return !!(musicState.playerOpen && this.track);
-    },
-    showMobileMini() {
-      return !!(
-        this.isMobile &&
-        this.track &&
-        this.isPlaying &&
-        !this.moving &&
-        !musicState.playerOpen &&
-        !musicState.assistantOpen
-      );
     },
     duration() {
       const live = musicState.duration || 0;
@@ -447,21 +443,34 @@ export default {
       this.stop();
       this._lastFrame = performance.now();
       this._lastDraw = 0;
+      this._lastProg = 0;
+      this._slowMs = 0;
 
       const loop = (now) => {
         if (!this.showCard) {
           this._raf = null;
           return;
         }
-        const frameDt = Math.min(0.05, Math.max(0, (now - this._lastFrame) / 1000));
+        const rawDt = Math.max(0, (now - this._lastFrame) / 1000);
+        const frameDt = Math.min(0.05, rawDt);
         this._lastFrame = now;
         this._t = (this._t || 0) + frameDt;
 
-        const drawDt = Math.min(0.1, (now - this._lastDraw) / 1000 || 0.016);
-        if (now - this._lastDraw >= 30) {
+        const q = QUALITY.level;
+        const t0 = performance.now();
+
+        if (now - this._lastDraw >= Q_BG_MS[q]) {
+          const drawDt = Math.min(0.1, (now - this._lastDraw) / 1000 || 0.016);
           this._lastDraw = now;
           this.drawDither(drawDt);
-          this.drawProgress(drawDt);
+        }
+
+        const active = this.isPlaying || this.scrubbing || this._hoverActive;
+        const progMs = active ? Q_PROG_MS[q] : 100;
+        if (now - this._lastProg >= progMs) {
+          const progDt = Math.min(0.1, (now - this._lastProg) / 1000 || 0.016);
+          this._lastProg = now;
+          this.drawProgress(progDt);
         }
 
         if (this._iconMorph < 1) {
@@ -469,10 +478,32 @@ export default {
           this.drawPlayIcon();
         }
 
+        // governor: kalau frame berat / drop terus 1.5 detik -> turunin kualitas
+        const cost = performance.now() - t0;
+        if (this.isPlaying || this._dissolveActive) {
+          if (rawDt > 0.045 || cost > 9) {
+            this._slowMs += rawDt * 1000;
+            if (this._slowMs >= 1500) {
+              this._slowMs = 0;
+              this.degradeQuality();
+            }
+          } else {
+            this._slowMs = Math.max(0, this._slowMs - rawDt * 500);
+          }
+        }
+
         this._raf = requestAnimationFrame(loop);
       };
 
       this._raf = requestAnimationFrame(loop);
+    },
+
+    degradeQuality() {
+      if (QUALITY.level >= 3) return;
+      QUALITY.level += 1;
+      this._lastBiasQ = null;
+      this.layout();
+      this.drawDither(0.016, true);
     },
 
     layout() {
@@ -482,7 +513,7 @@ export default {
       const w = Math.max(1, Math.round(rect.width));
       const h = Math.max(1, Math.round(rect.height));
 
-      const cell = w < 360 ? 3.5 : 3;
+      const cell = (w < 360 ? 3.5 : 3) * Q_CELL[QUALITY.level];
       const cols = Math.max(1, Math.ceil(w / cell));
       const rows = Math.max(1, Math.ceil(h / cell));
       const dither = this.$refs.dither;
@@ -495,6 +526,9 @@ export default {
         this._ditherCtx = dither.getContext("2d");
         this._cols = cols;
         this._rows = rows;
+        this._baseLum = new Float32Array(cols * rows);
+        this._baseMul = new Float32Array(cols * rows);
+        this._baseValid = false;
         this._cssW = w;
         this._cssH = h;
       }
@@ -599,7 +633,38 @@ export default {
       const ctx = c.getContext("2d");
       ctx.drawImage(img, 0, 0, sw, sh);
       try {
-        return { data: ctx.getImageData(0, 0, sw, sh).data, w: sw, h: sh, aspect: w / h };
+        const data = ctx.getImageData(0, 0, sw, sh).data;
+        // auto-level: cari p98 kecerahan, kalau artwork gelap -> gain supaya dot-nya keliatan
+        const hist = new Uint32Array(256);
+        const n = sw * sh;
+        for (let i = 0; i < n; i += 1) {
+          const k = i * 4;
+          const r = data[k];
+          const g = data[k + 1];
+          const b = data[k + 2];
+          const l = 0.6 * (0.2126 * r + 0.7152 * g + 0.0722 * b) + 0.4 * Math.max(r, g, b);
+          hist[Math.min(255, Math.round(l))] += 1;
+        }
+        let acc = 0;
+        let p98 = 255;
+        for (let v = 255; v >= 0; v -= 1) {
+          acc += hist[v];
+          if (acc >= n * 0.02) {
+            p98 = v;
+            break;
+          }
+        }
+        const gain = p98 < 1 ? 1 : clamp(215 / p98, 1, 4.5);
+        if (gain > 1.05) {
+          for (let i = 0; i < n; i += 1) {
+            const k = i * 4;
+            data[k] = Math.min(255, data[k] * gain);
+            data[k + 1] = Math.min(255, data[k + 1] * gain);
+            data[k + 2] = Math.min(255, data[k + 2] * gain);
+          }
+        }
+        const boost = gain > 1.6 ? 1.3 : gain > 1.2 ? 1.15 : 1;
+        return { data, w: sw, h: sh, aspect: w / h, boost };
       } catch {
         return null;
       }
@@ -621,16 +686,17 @@ export default {
           this._aspect = next.aspect;
           this._dissolve = 0;
           this._dissolveActive = true;
+          this._baseValid = false;
           this.drawDither(0.016);
         })
         .catch(() => {});
     },
 
-    drawDither(dt) {
+    drawDither(dt, force) {
       const ctx = this._ditherCtx;
       const cols = this._cols;
       const rows = this._rows;
-      if (!ctx || !cols || !rows || !this._imgData) return;
+      if (!ctx || !cols || !rows || !this._imgData || !this._baseLum) return;
 
       if (this._dissolveActive) {
         const dur = this._reduced ? 0.18 : 0.8;
@@ -638,92 +704,140 @@ export default {
         if (this._dissolve >= 1) this._dissolveActive = false;
       }
 
-      const art = this._sample;
-      const prev = this._prevSample;
-      const dissolve = this._dissolveActive ? this._dissolve || 0 : 1;
-      const hoverBias = this.bgHover && !this._reduced ? 0.03 : 0;
-      const wave = this.isPlaying && !this._reduced ? (0.018 + 0.022 * Math.sin((this._t || 0) * 1.7)) : 0;
+      const frozen = QUALITY.level >= 3;
+      const waveOn = this.isPlaying && !this._reduced;
+      const hoverBias = this.bgHover && !this._reduced && !frozen ? 0.03 : 0;
+      const wave = waveOn ? 0.018 + 0.022 * Math.sin((this._t || 0) * 1.7) : 0;
       const bias = hoverBias + wave;
-      const aspect = (art && art.aspect) || 1;
-      const prevAspect = (prev && this._prevAspect) || aspect;
-      const maxAlpha = art || prev ? 0.42 : 0.08;
-      const cardAspect = cols / rows;
-      const thumb = this._thumbCell || { x: cols * 0.2, y: rows * 0.2 };
-      const diag = Math.hypot(cols, rows) || 1;
       const data = this._imgData.data;
+      const lumA = this._baseLum;
+      const mulA = this._baseMul;
 
-      for (let y = 0; y < rows; y += 1) {
-        const v = (y + 0.5) / rows;
-        let vMask = 1;
-        if (v > 0.55) vMask = 0.25 * (1 - smoothstep(0.55, 0.7, v));
-        else if (v > 0.3) vMask = 0.85 + (0.25 - 0.85) * smoothstep(0.3, 0.55, v);
-        else vMask = 1 + (0.85 - 1) * smoothstep(0, 0.3, v);
+      const steady = !this._dissolveActive && this._baseValid && !force;
+      if (steady) {
+        // bias kuantisasi: kalau ga berubah, skip total (0 CPU saat pause / freeze)
+        // saat playing ada wave spasial -> wajib redraw tiap tick
+        if (!waveOn) {
+          const qb = Math.round(bias * 250);
+          if (qb === this._lastBiasQ) return;
+          this._lastBiasQ = qb;
+        }
+      } else {
+        const art = this._sample;
+        const prev = this._prevSample;
+        const dissolve = this._dissolveActive ? this._dissolve || 0 : 1;
+        const aspect = (art && art.aspect) || 1;
+        const prevAspect = (prev && this._prevAspect) || aspect;
+        const maxAlpha = art || prev ? 0.42 * ((art && art.boost) || 1) : 0.08;
+        const cardAspect = cols / rows;
+        const thumb = this._thumbCell || { x: cols * 0.2, y: rows * 0.2 };
+        const diag = Math.hypot(cols, rows) || 1;
+        const blending = this._dissolveActive || dissolve < 1;
 
-        for (let x = 0; x < cols; x += 1) {
-          const i = (y * cols + x) * 4;
-          if (vMask <= 0.002) {
-            data[i + 3] = 0;
-            continue;
-          }
+        for (let y = 0; y < rows; y += 1) {
+          const v = (y + 0.5) / rows;
+          let vMask = 1;
+          if (v > 0.55) vMask = 0.25 * (1 - smoothstep(0.55, 0.7, v));
+          else if (v > 0.3) vMask = 0.85 + (0.25 - 0.85) * smoothstep(0.3, 0.55, v);
+          else vMask = 1 + (0.85 - 1) * smoothstep(0, 0.3, v);
 
-          const u = (x + 0.5) / cols;
-          const bayer = BAYER[(y & 7) * 8 + (x & 7)];
-          const noise = 0.22 + 0.28 * hash12(x, y);
-
-          let lum = noise;
-          let r = 255;
-          let g = 255;
-          let b = 255;
-
-          if (art) {
-            const au = coverUv(u, v, cardAspect, aspect);
-            const sr = samplePixel(art, au[0], au[1]);
-            const ar = sr[0];
-            const ag = sr[1];
-            const ab = sr[2];
-            lum = luminance(ar, ag, ab);
-            let oldLum = lum;
-            let oldR = ar;
-            let oldG = ag;
-            let oldB = ab;
-
-            if (prev) {
-              const pu = coverUv(u, v, cardAspect, prevAspect);
-              const ps = samplePixel(prev, pu[0], pu[1]);
-              oldLum = luminance(ps[0], ps[1], ps[2]);
-              oldR = ps[0];
-              oldG = ps[1];
-              oldB = ps[2];
+          for (let x = 0; x < cols; x += 1) {
+            const idx = y * cols + x;
+            const i = idx * 4;
+            if (vMask <= 0.002) {
+              data[i + 3] = 0;
+              mulA[idx] = 0;
+              continue;
             }
 
-            if (this._dissolveActive || dissolve < 1) {
-              const radial = Math.hypot(x + 0.5 - thumb.x, y + 0.5 - thumb.y) / diag;
-              const threshold = 0.7 * clamp01(radial * 1.15) + 0.3 * bayer;
-              const mix = smoothstep(threshold - 0.08, threshold + 0.08, dissolve);
-              lum = oldLum + (lum - oldLum) * mix;
-              r = oldR + (ar - oldR) * mix;
-              g = oldG + (ag - oldG) * mix;
-              b = oldB + (ab - oldB) * mix;
-            } else {
+            const u = (x + 0.5) / cols;
+            const bayer = BAYER[(y & 7) * 8 + (x & 7)];
+            let lum = 0.22 + 0.28 * hash12(x, y);
+            let r = 255;
+            let g = 255;
+            let b = 255;
+
+            if (art) {
+              fetchRGB(art, u, v, cardAspect, aspect);
+              const ar = _rgb[0];
+              const ag = _rgb[1];
+              const ab = _rgb[2];
+              lum = luminance(ar, ag, ab);
               r = ar;
               g = ag;
               b = ab;
+
+              if (blending) {
+                let oldLum = lum;
+                let oldR = ar;
+                let oldG = ag;
+                let oldB = ab;
+                if (prev) {
+                  fetchRGB(prev, u, v, cardAspect, prevAspect);
+                  oldR = _rgb[0];
+                  oldG = _rgb[1];
+                  oldB = _rgb[2];
+                  oldLum = luminance(oldR, oldG, oldB);
+                }
+                const radial = Math.hypot(x + 0.5 - thumb.x, y + 0.5 - thumb.y) / diag;
+                const threshold = 0.7 * clamp01(radial * 1.15) + 0.3 * bayer;
+                const mix = smoothstep(threshold - 0.08, threshold + 0.08, dissolve);
+                lum = oldLum + (lum - oldLum) * mix;
+                r = oldR + (ar - oldR) * mix;
+                g = oldG + (ag - oldG) * mix;
+                b = oldB + (ab - oldB) * mix;
+              }
+
+              const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+              r = clamp(gray + (r - gray) * 1.28, 0, 255);
+              g = clamp(gray + (g - gray) * 1.28, 0, 255);
+              b = clamp(gray + (b - gray) * 1.28, 0, 255);
             }
 
-            const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-            r = clamp(gray + (r - gray) * 1.28, 0, 255);
-            g = clamp(gray + (g - gray) * 1.28, 0, 255);
-            b = clamp(gray + (b - gray) * 1.28, 0, 255);
+            lumA[idx] = lum;
+            mulA[idx] = vMask * maxAlpha * 255;
+            data[i] = r;
+            data[i + 1] = g;
+            data[i + 2] = b;
           }
+        }
+        this._baseValid = !this._dissolveActive;
+        this._lastBiasQ = Math.round(bias * 250);
+      }
 
-          const coverage = smoothstep(-0.08, 0.08, lum + bias - bayer);
-          const alpha = coverage * vMask * maxAlpha;
-          data[i] = r;
-          data[i + 1] = g;
-          data[i + 2] = b;
-          data[i + 3] = Math.round(alpha * 255);
+      // pass murah: alpha dari base + bias; pas playing, grain-nya digeser gelombang (ombak)
+      const wt = this._t || 0;
+      for (let y = 0, idx = 0; y < rows; y += 1) {
+        const by = (y & 7) * 8;
+        const sway = waveOn ? Math.sin(y * 0.15 + wt * 1.1) * 3 : 0;
+        for (let x = 0; x < cols; x += 1, idx += 1) {
+          if (mulA[idx] <= 0) continue;
+          let lum = lumA[idx];
+          let m = mulA[idx];
+          let wv = 0;
+          if (waveOn) {
+            const ripple = Math.sin((x * 0.6 + y) * 0.07 - wt * 0.85);
+            const sx = x + sway + ripple * 1.8;
+            const sy = y + Math.cos(x * 0.1 - wt * 0.6) * 1.6;
+            const sxi = sx <= 0 ? 0 : sx >= cols - 1 ? cols - 1 : Math.round(sx);
+            const syi = sy <= 0 ? 0 : sy >= rows - 1 ? rows - 1 : Math.round(sy);
+            const si = syi * cols + sxi;
+            m = mulA[si] * (1 + ripple * 0.25);
+            lum = lumA[si];
+            if (m <= 0) {
+              data[idx * 4 + 3] = 0;
+              continue;
+            }
+            wv = ripple * 0.06;
+          }
+          let t = (lum + bias + wv - BAYER[by + (x & 7)] + 0.08) / 0.16;
+          t = t < 0 ? 0 : t > 1 ? 1 : t;
+          data[idx * 4 + 3] = (t * t * (3 - 2 * t) * m + 0.5) | 0;
         }
       }
+
+      // saat wave aktif jangan biarkan frame wave "nyangkut" ke-skip pas pause
+      if (waveOn) this._lastBiasQ = null;
 
       ctx.putImageData(this._imgData, 0, 0);
     },
@@ -797,9 +911,14 @@ export default {
           if (hd <= 6) targetH = Math.max(targetH, (1 - hd / 6.5) * maxRows * 0.75);
         }
 
-        const force = (targetH - heights[c]) * 260 - vels[c] * 20;
-        vels[c] += force * dt;
-        heights[c] = Math.max(0, heights[c] + vels[c] * dt);
+        // pause = redraw tiap 100ms -> spring meledak (bar kedap-kedip 0/full); substep dt
+        const steps = Math.max(1, Math.ceil(dt / 0.025));
+        const sub = dt / steps;
+        for (let s = 0; s < steps; s += 1) {
+          const force = (targetH - heights[c]) * 260 - vels[c] * 20;
+          vels[c] += force * sub;
+          heights[c] = Math.max(0, heights[c] + vels[c] * sub);
+        }
 
         if (heights[c] >= peaks[c]) {
           peaks[c] = heights[c];
@@ -1052,89 +1171,6 @@ export default {
   box-sizing: border-box;
 }
 
-/* MOBILE mini popup */
-.dmp-mini {
-  pointer-events: auto;
-  display: flex;
-  margin-left: auto;
-  align-items: center;
-  gap: 10px;
-  width: min(280px, calc(100vw - 24px));
-  margin-top: 8px;
-  padding: 9px 10px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--bg-window);
-  color: var(--text);
-  cursor: pointer;
-  text-align: left;
-  box-shadow: none;
-}
-.dmp-mini__art {
-  width: 42px;
-  height: 42px;
-  border-radius: 10px;
-  object-fit: cover;
-  border: 1px solid var(--border);
-  display: block;
-  background: var(--bg-elev);
-  flex: 0 0 42px;
-}
-.dmp-mini__meta {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
-}
-.dmp-mini__eyebrow {
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-dim);
-  line-height: 1.2;
-}
-.dmp-mini__title {
-  font-size: 12px;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
-}
-.dmp-mini__artist {
-  font-size: 10px;
-  color: var(--text-dim);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.25;
-}
-.dmp-mini__bars {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 16px;
-  margin-left: 2px;
-}
-.dmp-mini__bars span {
-  width: 2px;
-  border-radius: 2px;
-  background: var(--green);
-  animation: dmpEq 0.9s ease-in-out infinite;
-}
-.dmp-mini__bars span:nth-child(1) {
-  height: 6px;
-  animation-delay: 0s;
-}
-.dmp-mini__bars span:nth-child(2) {
-  height: 13px;
-  animation-delay: 0.12s;
-}
-.dmp-mini__bars span:nth-child(3) {
-  height: 9px;
-  animation-delay: 0.24s;
-}
 @keyframes dmpEq {
   0%,
   100% {
@@ -1193,17 +1229,6 @@ export default {
   transform: translateY(-6px) scale(0.97);
 }
 
-.dmp-mini-enter-active,
-.dmp-mini-leave-active {
-  transition:
-    opacity 0.24s ease,
-    transform 0.24s ease;
-}
-.dmp-mini-enter-from,
-.dmp-mini-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
 
 .dmp-card__dither {
   position: absolute;
@@ -1514,10 +1539,7 @@ export default {
 @media (prefers-reduced-motion: reduce) {
   .dmp-pop-enter-active,
   .dmp-pop-leave-active,
-  .dmp-mini-enter-active,
-  .dmp-mini-leave-active,
-  .dmp-card__title-inner.is-scrolling,
-  .dmp-mini__bars span {
+  .dmp-card__title-inner.is-scrolling {
     transition: none;
     animation: none;
   }

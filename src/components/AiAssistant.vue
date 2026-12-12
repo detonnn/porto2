@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <div class="chatbot-widget" :class="{ open: isOpen }" id="chatbotWidget">
     <div v-if="isOpen && colorPickerOpen" class="chatbot-color-picker" role="group" aria-label="Pilih warna avatar">
       <span class="chatbot-color-title">Warna avatar</span>
@@ -290,12 +290,12 @@ const CONTACT_LINKS = {
 };
 
 const REACTIONS = [
-  { key: "love", emoji: "â¤ï¸" },
-  { key: "like", emoji: "ðŸ‘" },
-  { key: "dislike", emoji: "ðŸ‘Ž" },
-  { key: "laugh", emoji: "ðŸ˜‚" },
-  { key: "wow", emoji: "â—" },
-  { key: "hmm", emoji: "â“" },
+  { key: "love", emoji: "❤️" },
+  { key: "like", emoji: "👍" },
+  { key: "dislike", emoji: "👎" },
+  { key: "laugh", emoji: "😂" },
+  { key: "wow", emoji: "❗" },
+  { key: "hmm", emoji: "❓" },
 ];
 
 const QUICK_REPLIES = [
@@ -337,7 +337,7 @@ const QUICK_REPLIES = [
 ];
 
 const ANSWERS = {
-  ans1: "Muhammad Ibnu Dexton Alfathir â€” 19 tahun, Tangerang, mahasiswa Universitas Pamulang. Lulusan SMKN 5 Kota Tangerang DKV, fokus di UI/UX, graphic design, motion design, dan frontend dev.",
+  ans1: "Muhammad Ibnu Dexton Alfathir — 19 tahun, Tangerang, mahasiswa Universitas Pamulang. Lulusan SMKN 5 Kota Tangerang DKV, fokus di UI/UX, graphic design, motion design, dan frontend dev.",
   ans2: "Keahlian: Graphic Design 95% (Illustrator/Photoshop), UI/UX 90% (Figma), Motion & Video Editing 80% (CapCut), Frontend 75% (React, Tailwind, Vite, Vanilla JS, Canvas/Web Audio), Layout & Print 85%.",
   ans3: "Proyek: attics.std (brand streetwear), Pet Heist (game Roblox yang masih dikembangkan), Ngemakalah (bikin makalah instan, tanpa ribet), 9Router Telegram Ops Bot, dan Esports Video Editing untuk EVOS Street.",
   ans4: "Gampang! Scroll ke section kontak di bawah, isi form, atau langsung klik salah satu link ini",
@@ -365,32 +365,32 @@ const ANSWERS = {
   ansCreator:
     "Content creator favorit: Windah Basudara, Luthfi Halimawan, Ace Anthem, Ade Setiawan, dan Deankt!",
   ansFav:
-    "Favorit â€” Makanan: nasi goreng & ayam geprek Sabana. Hobi: eksplor hal baru & bersepeda. Game: RDR2, Clair Obscur: Expedition 33, Dark Souls III, Ghost of Yotei, Diablo V, Roblox. Creator: Windah Basudara, Luthfi Halimawan, Ace Anthem, Ade Setiawan, Deankt.",
+    "Favorit — Makanan: nasi goreng & ayam geprek Sabana. Hobi: eksplor hal baru & bersepeda. Game: RDR2, Clair Obscur: Expedition 33, Dark Souls III, Ghost of Yotei, Diablo V, Roblox. Creator: Windah Basudara, Luthfi Halimawan, Ace Anthem, Ade Setiawan, Deankt.",
   ansFavAsk:
-    'Kamu mau nanya favorit yang mana dulu? Ada makanan favorit, game favorit, musik favorit, sama content creator favorit. Ketik aja misal "musik favorit" atau "creator favorit" â€” atau ketik "semuanya" kalau mau rangkuman lengkap.',
+    'Kamu mau nanya favorit yang mana dulu? Ada makanan favorit, game favorit, musik favorit, sama content creator favorit. Ketik aja misal "musik favorit" atau "creator favorit" — atau ketik "semuanya" kalau mau rangkuman lengkap.',
   ansMusicFav:
-    "Musik favorit: LANY â€“ Alonica, Reality Club â€“ A Sorrowful Reunion, Ali Gatie â€“ It's You, Cup of Joe â€“ Multo, Frank Ocean â€“ White Ferrari. Ketik aja â€œputar musikâ€ kalau mau dengerin langsung!",
-  ansTestimonial: "Siap! Ke Reviews ya â€” aku scroll-in ke kata-kata klien.",
-  ansAge: "Umur 19 tahun, domisili Tangerang â€” kuliah di Universitas Pamulang.",
+    "Musik favorit: LANY – Alonica, Reality Club – A Sorrowful Reunion, Ali Gatie – It's You, Cup of Joe – Multo, Frank Ocean – White Ferrari. Ketik aja “putar musik” kalau mau dengerin langsung!",
+  ansTestimonial: "Siap! Ke Reviews ya — aku scroll-in ke kata-kata klien.",
+  ansAge: "Umur 19 tahun, domisili Tangerang — kuliah di Universitas Pamulang.",
   ansServices:
-    "Siap! Aku arahin kamu ke Services ya â€” klik link ini atau scroll ke section Services di bawah.",
+    "Siap! Aku arahin kamu ke Services ya — klik link ini atau scroll ke section Services di bawah.",
   ansPortfolio:
-    "Siap! Ke Portfolio ya â€” aku scroll-in ke bagian project-project di bawah.",
+    "Siap! Ke Portfolio ya — aku scroll-in ke bagian project-project di bawah.",
   ansAbout:
-    "Siap! Ke About ya â€” aku bawa kamu ke section profil Dexton di bawah.",
-  ansContact: "Siap! Ke Contact ya â€” aku arahin ke form kontak di bawah.",
-  ansSkills: "Skill lengkap ada di section Skills â€” aku scroll-in ke sana ya.",
+    "Siap! Ke About ya — aku bawa kamu ke section profil Dexton di bawah.",
+  ansContact: "Siap! Ke Contact ya — aku arahin ke form kontak di bawah.",
+  ansSkills: "Skill lengkap ada di section Skills — aku scroll-in ke sana ya.",
   ansQualification:
-    "Riwayat pendidikan & pengalaman ada di Qualification â€” aku bawa ke sana.",
+    "Riwayat pendidikan & pengalaman ada di Qualification — aku bawa ke sana.",
   ansGithub:
-    "Aktivitas GitHub ada di section Github Activity â€” aku arahin ke sana.",
-  ansHome: "Balik ke Home ya â€” aku scroll ke atas.",
+    "Aktivitas GitHub ada di section Github Activity — aku arahin ke sana.",
+  ansHome: "Balik ke Home ya — aku scroll ke atas.",
   ansContactDetail:
-    "Kontak â€” Email: ibnudexton@gmail.com, IG: @dxtnn_, GitHub: detonnn",
+    "Kontak — Email: ibnudexton@gmail.com, IG: @dxtnn_, GitHub: detonnn",
   ansWhatsapp:
-    "Dexton nggak mencantumkan WhatsApp di sini ya kak ðŸ™ tapi kamu bisa hubungin langsung lewat DM Instagram @dxtnn_ atau kirim email ke ibnudexton@gmail.com â€” bakal dibales secepatnya kok, makasih banyak ya!",
+    "Dexton nggak mencantumkan WhatsApp di sini ya kak 🙏 tapi kamu bisa hubungin langsung lewat DM Instagram @dxtnn_ atau kirim email ke ibnudexton@gmail.com — bakal dibales secepatnya kok, makasih banyak ya!",
   fallbackHelp:
-    'Boleh tanya apa aja â€” profil, skill & tech stack, proyek, makanan/hobi/game/musik favorit, creator favorit, review klien, atau cara kontak. Coba tanya misalnya: "musik favorit apa?" atau "hobinya apa?"',
+    'Boleh tanya apa aja — profil, skill & tech stack, proyek, makanan/hobi/game/musik favorit, creator favorit, review klien, atau cara kontak. Coba tanya misalnya: "musik favorit apa?" atau "hobinya apa?"',
   ansMusicNoTracks:
     "Duh, playlist-nya masih kosong nih, belum ada lagu yang di-setting. Coba lagi nanti ya!",
   ansMusicPaused: "Oke, musiknya gw pause dulu ya.",
@@ -999,7 +999,7 @@ export default {
         return;
       const idleMessages = [
         "Masih di situ kan? Ada yang mau ditanyain lagi gak nih?",
-        "Bengong ya? Tanya aja bebas â€” profil, skill, hobi, atau tiktok?!",
+        "Bengong ya? Tanya aja bebas — profil, skill, hobi, atau tiktok?!",
         "Kalo bingung mau nanya apa, coba klik quick replies di bawah ya?",
         "Santai aja, butuh info kontak atau mau liat project Dexton yang lain?",
         "Ada yang kurang jelas tentang portfolio ini? Tanyain aja ya!",
@@ -1262,7 +1262,7 @@ export default {
       }
       const options = MUSIC_TRACKS.map((t, i) => ({
         index: i,
-        label: `${t.title} â€” ${t.artist}`,
+        label: `${t.title} — ${t.artist}`,
         title: t.title,
         artist: t.artist,
         duration: t.duration,
@@ -1276,14 +1276,14 @@ export default {
       playTrack(index);
       this.showTyping(() => {
         this.addMessage(
-          `Oke, muter "${track.title}" â€” ${track.artist} nih. Cek pojok kanan atas ya!`,
+          `Oke, muter "${track.title}" — ${track.artist} nih. Cek pojok kanan atas ya!`,
           "bot",
         );
       });
     },
     handleTrackEnded(track) {
       if (!this.chatInitialized) return;
-      const label = track ? `"${track.title}" â€” ${track.artist}` : "Lagunya";
+      const label = track ? `"${track.title}" — ${track.artist}` : "Lagunya";
       this.showTyping(() => {
         this.addMessage(
           `${label} udah selesai nih. Mau putar lagi atau pilih lagu lain dari playlist?`,
@@ -1358,7 +1358,7 @@ export default {
         const n = Number(j.count);
         const c = Number.isFinite(n) ? n.toLocaleString("id-ID") : "banyak";
         this.addMessage(
-          `Portfolio ini sudah dikunjungi ${c} orang â€” kamu salah satunya!`,
+          `Portfolio ini sudah dikunjungi ${c} orang — kamu salah satunya!`,
           "bot",
         );
       } catch {
@@ -1578,7 +1578,7 @@ export default {
           this.showTyping(
             () =>
               this.addMessage(
-                "Woy pelan-pelan, jangan spam chat ya ðŸ˜… Kasih jeda bentar!",
+                "Woy pelan-pelan, jangan spam chat ya 😅 Kasih jeda bentar!",
                 "bot",
               ),
             900,
