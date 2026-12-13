@@ -6,8 +6,11 @@ const LEVEL_MAP = {
   FOURTH_QUARTILE: 4,
 };
 
+const RECENT_DAYS = 3;
+const MAX_COMMITS = 100;
+
 const QUERY = `
-  query($login: String!) {
+  query($login: String!, $since: GitTimestamp!) {
     user(login: $login) {
       contributionsCollection {
         contributionCalendar {
@@ -17,6 +20,32 @@ const QUERY = `
               date
               contributionCount
               contributionLevel
+            }
+          }
+        }
+      }
+      repositories(first: 10, orderBy: { field: PUSHED_AT, direction: DESC }, privacy: PUBLIC, isFork: false, ownerAffiliations: [OWNER, COLLABORATOR]) {
+        nodes {
+          name
+          url
+          pushedAt
+          defaultBranchRef {
+            target {
+              ... on Commit {
+                oid
+                messageHeadline
+                committedDate
+                url
+                history(first: 50, since: $since) {
+                  nodes {
+                    oid
+                    messageHeadline
+                    committedDate
+                    url
+                    author { user { login } }
+                  }
+                }
+              }
             }
           }
         }
@@ -55,7 +84,10 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         query: QUERY,
-        variables: { login: rawUser },
+        variables: {
+          login: rawUser,
+          since: new Date(Date.now() - RECENT_DAYS * 86400000).toISOString(),
+        },
       }),
     });
 
@@ -84,9 +116,36 @@ export default async function handler(req, res) {
       }
     }
 
+    const repos = payload.data?.user?.repositories?.nodes || [];
+    const login = rawUser.toLowerCase();
+    const toCommit = (repo, c) => ({
+      repo: repo.name,
+      sha: c.oid.slice(0, 7),
+      message: c.messageHeadline,
+      url: c.url,
+      date: c.committedDate,
+    });
+
+    const recent = [];
+    for (const repo of repos) {
+      const history = repo.defaultBranchRef?.target?.history?.nodes || [];
+      for (const c of history) {
+        const author = c.author?.user?.login;
+        if (!author || author.toLowerCase() !== login) continue;
+        recent.push(toCommit(repo, c));
+      }
+    }
+    recent.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+    const head = repos[0]?.defaultBranchRef?.target;
+    const latest = head?.oid ? toCommit(repos[0], head) : null;
+
     return res.status(200).json({
       total: { lastYear: calendar.totalContributions },
       contributions,
+      recentCommits: recent.slice(0, MAX_COMMITS),
+      recentDays: RECENT_DAYS,
+      latest,
     });
   } catch (err) {
     console.error('contributions api error:', err);

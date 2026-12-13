@@ -90,6 +90,26 @@
                         </div>
                     </div>
 
+                    <div v-if="logCommits.length" class="gh-log">
+                        <p class="github__cmd prompt">
+                            <span class="user">{{ username }}</span><span class="at">@</span><span class="host">github</span><span class="sym">:</span><span class="path">{{ logPath }}</span><span class="sym">$</span>
+                            <span class="cmd">{{ logCommand }}</span>
+                        </p>
+                        <ul class="gh-log__list">
+                            <li v-for="(c, i) in visibleCommits" :key="c.repo + c.sha + i">
+                                <a :href="c.url" target="_blank" rel="noopener" class="gh-log__line">
+                                    <span class="gh-log__sha">{{ c.sha }}</span>
+                                    <span v-if="logMultiRepo" class="gh-log__repo">({{ c.repo }})</span>
+                                    <span class="gh-log__msg">{{ c.message }}</span>
+                                    <span class="gh-log__time"># {{ timeAgo(c.date) }}</span>
+                                </a>
+                            </li>
+                        </ul>
+                        <button v-if="logCommits.length > LOG_PREVIEW" type="button" class="gh-log__more" @click="showAllCommits = !showAllCommits">
+                            {{ showAllCommits ? '-- show less --' : `-- see all (${logCommits.length}) --` }}
+                        </button>
+                    </div>
+
                     <a :href="'https://github.com/' + username" target="_blank" class="button button--flex github__btn">
                         view --profile <i class="uil uil-external-link-alt button__icon"></i>
                     </a>
@@ -156,6 +176,11 @@ export default {
             resolvedEnd: '',
             byDate: {},
             total: 0,
+            latest: null,
+            recentCommits: [],
+            recentDays: 3,
+            showAllCommits: false,
+            LOG_PREVIEW: 5,
             isLight: false,
             gameActive: false,
             gameLevel: (() => { try { const v = localStorage.getItem('gh_gameLevel'); const n = parseInt(v||'0',10); return Number.isFinite(n) ? Math.min(MAX_GAME_LEVEL, Math.max(0,n)) : 0 } catch(e){ return 0 } })(),
@@ -167,6 +192,24 @@ export default {
         }
     },
     computed: {
+        logCommits() {
+            if (this.recentCommits.length) return this.recentCommits
+            return this.latest && this.latest.message && this.latest.url ? [this.latest] : []
+        },
+        visibleCommits() {
+            return this.showAllCommits ? this.logCommits : this.logCommits.slice(0, this.LOG_PREVIEW)
+        },
+        logMultiRepo() {
+            return new Set(this.logCommits.map((c) => c.repo)).size > 1
+        },
+        logPath() {
+            return this.logMultiRepo || !this.logCommits.length ? '~' : '~/' + this.logCommits[0].repo
+        },
+        logCommand() {
+            return this.recentCommits.length
+                ? `git log --since="${this.recentDays} days ago" --oneline`
+                : 'git log -1 --oneline'
+        },
         colors() {
             return this.isLight ? LIGHT_COLORS : DARK_COLORS
         },
@@ -264,6 +307,9 @@ export default {
             this.total = (json.total && json.total.lastYear != null)
                 ? json.total.lastYear
                 : days.reduce((acc, d) => acc + (d.count || 0), 0)
+            this.latest = json.latest || null
+            this.recentCommits = Array.isArray(json.recentCommits) ? json.recentCommits : []
+            if (json.recentDays) this.recentDays = json.recentDays
             const byDate = {}
             days.forEach((d) => {
                 byDate[d.date] = { level: Math.min(MAX_CELL_LEVEL, Math.max(0, d.level)), count: d.count }
@@ -382,6 +428,13 @@ export default {
         },
         hideTooltip() {
             this.tooltip.visible = false
+        },
+        timeAgo(iso) {
+            const diff = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000))
+            if (diff < 60) return 'just now'
+            if (diff < 3600) return Math.floor(diff / 60) + 'm ago'
+            if (diff < 86400) return Math.floor(diff / 3600) + 'h ago'
+            return Math.floor(diff / 86400) + 'd ago'
         },
         toggleGame() {
             this.gameActive = !this.gameActive
@@ -511,9 +564,37 @@ export default {
 .gh-level { font-size: 11px; font-weight: 700; color: var(--green); background: var(--bg-elev); border: 1px solid var(--border); padding: 2px 6px; border-radius: 6px; }
 .gh-reset { font-size: 11px; color: var(--text-dim); background: transparent; border: 1px solid var(--border); padding: 2px 7px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
 .gh-reset:hover { color: var(--text); border-color: var(--text-dim); }
+
+.gh-log { margin-top: 1.25rem; }
+.gh-log__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.gh-log__repo { color: var(--text-dim); flex-shrink: 0; }
+.gh-log__more {
+    margin-top: .5rem;
+    padding: 0;
+    background: none;
+    border: 0;
+    font: inherit;
+    font-size: var(--smaller-font-size);
+    color: var(--text-dim);
+    cursor: pointer;
+}
+.gh-log__more:hover { color: var(--text); }
+.gh-log__line {
+    display: flex;
+    align-items: baseline;
+    gap: .6ch;
+    min-width: 0;
+    font-size: var(--small-font-size);
+    color: var(--text);
+    text-decoration: none;
+}
+.gh-log__sha { color: var(--amber); flex-shrink: 0; }
+.gh-log__msg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gh-log__time { color: var(--text-dim); flex-shrink: 0; }
+.gh-log__line:hover .gh-log__msg { text-decoration: underline; text-underline-offset: 3px; }
 .gh-achievement { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--green); color: var(--bg); font-size: 13px; font-weight: 800; padding: 8px 14px; border-radius: 8px; box-shadow: 0 4px 16px var(--shadow-color); z-index: 5; animation: gh-ach-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes gh-ach-pop { 0% { transform: translate(-50%, -50%) scale(0.7); opacity: 0; } 100% { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
-.gh-kitty { position: absolute; right: 12px; bottom: 0; width: 210px; height: auto; pointer-events: none; image-rendering: pixelated; opacity: .95; }
-@media (max-width: 768px) { .gh-kitty { right: -6px; } }
-@media (max-width: 480px) { .gh-kitty { right: -10px; } }
+.gh-kitty { position: absolute; right: 12px; bottom: 0; width: 300px; height: auto; pointer-events: none; image-rendering: pixelated; opacity: .95; }
+@media (max-width: 768px) { .gh-kitty { right: -6px; width: 260px; } }
+@media (max-width: 480px) { .gh-kitty { right: -10px; width: 200px; } }
 </style>
