@@ -96,7 +96,7 @@
                             <span class="cmd">{{ logCommand }}</span>
                         </p>
                         <ul class="gh-log__list">
-                            <li v-for="(c, i) in visibleCommits" :key="c.repo + c.sha + i">
+                            <li v-for="(c, i) in previewCommits" :key="c.repo + c.sha + i">
                                 <a :href="c.url" target="_blank" rel="noopener" class="gh-log__line">
                                     <span class="gh-log__sha">{{ c.sha }}</span>
                                     <span v-if="logMultiRepo" class="gh-log__repo">({{ c.repo }})</span>
@@ -105,8 +105,22 @@
                                 </a>
                             </li>
                         </ul>
-                        <button v-if="logCommits.length > LOG_PREVIEW" type="button" class="gh-log__more" @click="showAllCommits = !showAllCommits">
-                            {{ showAllCommits ? '-- show less --' : `-- see all (${logCommits.length}) --` }}
+                        <div v-if="extraCommits.length" class="gh-log__collapse" :class="{ 'gh-log__collapse--open': showAllCommits }" :aria-hidden="!showAllCommits">
+                            <div class="gh-log__collapse-inner">
+                                <ul class="gh-log__list gh-log__list--extra">
+                                    <li v-for="(c, i) in extraCommits" :key="c.repo + c.sha + 'e' + i">
+                                        <a :href="c.url" target="_blank" rel="noopener" class="gh-log__line" :tabindex="showAllCommits ? 0 : -1">
+                                            <span class="gh-log__sha">{{ c.sha }}</span>
+                                            <span v-if="logMultiRepo" class="gh-log__repo">({{ c.repo }})</span>
+                                            <span class="gh-log__msg">{{ c.message }}</span>
+                                            <span class="gh-log__time"># {{ timeAgo(c.date) }}</span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                        <button v-if="extraCommits.length" type="button" class="gh-log__more" @click="showAllCommits = !showAllCommits">
+                            {{ showAllCommits ? '-- show less --' : `-- see all (${extraCommits.length}) --` }}
                         </button>
                     </div>
 
@@ -196,8 +210,11 @@ export default {
             if (this.recentCommits.length) return this.recentCommits
             return this.latest && this.latest.message && this.latest.url ? [this.latest] : []
         },
-        visibleCommits() {
-            return this.showAllCommits ? this.logCommits : this.logCommits.slice(0, this.LOG_PREVIEW)
+        previewCommits() {
+            return this.logCommits.slice(0, this.LOG_PREVIEW)
+        },
+        extraCommits() {
+            return this.logCommits.slice(this.LOG_PREVIEW)
         },
         logMultiRepo() {
             return new Set(this.logCommits.map((c) => c.repo)).size > 1
@@ -567,6 +584,29 @@ export default {
 
 .gh-log { margin-top: 1.25rem; }
 .gh-log__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .2rem; }
+.gh-log__list--extra {
+    padding-top: .2rem;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+}
+.gh-log__list--extra::-webkit-scrollbar { width: 5px; }
+.gh-log__list--extra::-webkit-scrollbar-track { background: transparent; }
+.gh-log__list--extra::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+.gh-log__list--extra::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+.gh-log__collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transition: grid-template-rows .34s cubic-bezier(0.22, 1, 0.36, 1), opacity .25s ease;
+}
+.gh-log__collapse--open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+}
+.gh-log__collapse-inner { overflow: hidden; min-height: 0; }
 .gh-log__repo { color: var(--text-dim); flex-shrink: 0; }
 .gh-log__more {
     margin-top: .5rem;

@@ -36,13 +36,21 @@ const QUERY = `
                 messageHeadline
                 committedDate
                 url
-                history(first: 50, since: $since) {
-                  nodes {
-                    oid
-                    messageHeadline
-                    committedDate
-                    url
-                    author { user { login } }
+              }
+            }
+          }
+          refs(refPrefix: "refs/heads/", first: 10) {
+            nodes {
+              target {
+                ... on Commit {
+                  history(first: 30, since: $since) {
+                    nodes {
+                      oid
+                      messageHeadline
+                      committedDate
+                      url
+                      author { user { login } }
+                    }
                   }
                 }
               }
@@ -126,19 +134,24 @@ export default async function handler(req, res) {
       date: c.committedDate,
     });
 
+    const seen = new Set();
     const recent = [];
     for (const repo of repos) {
-      const history = repo.defaultBranchRef?.target?.history?.nodes || [];
-      for (const c of history) {
-        const author = c.author?.user?.login;
-        if (!author || author.toLowerCase() !== login) continue;
-        recent.push(toCommit(repo, c));
+      for (const ref of repo.refs?.nodes || []) {
+        const history = ref.target?.history?.nodes || [];
+        for (const c of history) {
+          if (seen.has(c.oid)) continue;
+          const author = c.author?.user?.login;
+          if (!author || author.toLowerCase() !== login) continue;
+          seen.add(c.oid);
+          recent.push(toCommit(repo, c));
+        }
       }
     }
     recent.sort((a, b) => new Date(b.date) - new Date(a.date));
 
     const head = repos[0]?.defaultBranchRef?.target;
-    const latest = head?.oid ? toCommit(repos[0], head) : null;
+    const latest = recent[0] || (head?.oid ? toCommit(repos[0], head) : null);
 
     return res.status(200).json({
       total: { lastYear: calendar.totalContributions },
