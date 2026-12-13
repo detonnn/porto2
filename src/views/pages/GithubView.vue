@@ -276,20 +276,26 @@ export default {
             this.buildGrid(start, end)
         },
         async fetchJson(attempts = 3) {
-            const url = `https://github-contributions-api.jogruber.de/v4/${this.username}?y=last`
+            const urls = [
+                `/api/contributions?username=${encodeURIComponent(this.username)}`,
+                `https://github-contributions-api.jogruber.de/v4/${this.username}?y=last`,
+            ]
             let lastErr
-            for (let i = 0; i < attempts; i++) {
-                const ctrl = new AbortController()
-                const tm = setTimeout(() => ctrl.abort(), 8000 + i * 4000)
-                try {
-                    const res = await fetch(url, { signal: ctrl.signal })
-                    if (!res.ok) throw new Error('bad response')
-                    return await res.json()
-                } catch (e) {
-                    lastErr = e
-                    await new Promise((r) => setTimeout(r, 600 * (i + 1)))
-                } finally {
-                    clearTimeout(tm)
+            for (const url of urls) {
+                for (let i = 0; i < attempts; i++) {
+                    const ctrl = new AbortController()
+                    const tm = setTimeout(() => ctrl.abort(), 8000 + i * 4000)
+                    try {
+                        const res = await fetch(url, { signal: ctrl.signal, cache: 'no-store' })
+                        if (!res.ok) throw new Error('bad response')
+                        return await res.json()
+                    } catch (e) {
+                        lastErr = e
+                        if (url.startsWith('/api/')) break
+                        await new Promise((r) => setTimeout(r, 600 * (i + 1)))
+                    } finally {
+                        clearTimeout(tm)
+                    }
                 }
             }
             throw lastErr

@@ -30,6 +30,7 @@ module.exports = defineConfig({
       }
       mount('/api/ask', () => import('./api/ask.js'))
       mount('/api/review', () => import('./api/review.js'))
+      mount('/api/contributions', () => import('./api/contributions.js'))
       return middlewares
     }
   }
