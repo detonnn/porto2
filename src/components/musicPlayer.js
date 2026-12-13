@@ -22,11 +22,11 @@ export const MUSIC_TRACKS = [
     cover: "/frontend/assets/img/itsyou.jpg",
   },
   {
-    title: "How To Stop Time",
-    artist: "34XP",
-    src: "/frontend/assets/audio/34.mp3",
-    duration: "4:00",
-    cover: "/frontend/assets/img/xp.jpg",
+    title: "Sugar and Cinnamon",
+    artist: "LANY",
+    src: "/frontend/assets/audio/snc.mp3",
+    duration: "3:36",
+    cover: "/frontend/assets/img/snc.jpg",
   },
   {
     title: "White Ferrari",
