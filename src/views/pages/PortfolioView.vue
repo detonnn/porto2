@@ -30,6 +30,10 @@
             class="swipe-card__data"
             :style="{ pointerEvents: dragging ? 'none' : 'auto' }"
           >
+            <p v-if="card.badge" class="swipe-card__tag">
+              <span class="swipe-card__badge">{{ card.badge }}</span>
+              Currently in progress
+            </p>
             <h3 class="portofolio__title">{{ card.title }}</h3>
             <p class="portofolio__description">{{ card.description }}</p>
             <a
@@ -303,6 +307,29 @@ export default {
   border-bottom: 1px solid var(--border);
   filter: grayscale(0.2);
   pointer-events: none;
+}
+
+.swipe-card__tag {
+  margin: 0 0 0.15rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-family: var(--font-mono, monospace);
+  color: var(--green, #7ee787);
+  letter-spacing: 0.02em;
+}
+
+.swipe-card__badge {
+  display: inline-block;
+  padding: 0.18rem 0.5rem;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--bg-window, #0d1117);
+  background: var(--green, #7ee787);
+  border-radius: 4px;
+  line-height: 1.4;
 }
 
 .swipe-card__data {

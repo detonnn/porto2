@@ -304,6 +304,13 @@
     "subtitle": "recent deployments & live builds",
     "items": [
       {
+        "badge": "NEW",
+        "image": "frontend/assets/img/nuvora.png",
+        "title": "Nuvora — Desktop Web Browser",
+        "description": "Nuvora is a modern web browser project designed to deliver a fast, clean, and seamless browsing experience. Built with simplicity, performance, and user experience in mind to make everyday browsing more intuitive, efficient, and enjoyable.",
+        "url": "https://github.com/detonnn/Nuvora"
+      },
+      {
         "image": "frontend/assets/img/attics-std.jpg",
         "title": "attics.std — Streetwear Brand",
         "description": "Independent graphic design brand producing exclusive, limited-run streetwear graphics — from concept art and typography to full apparel mockups, distributed through a one-buyer-per-design model.",
