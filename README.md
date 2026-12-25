@@ -4,6 +4,10 @@ Personal portfolio of Ibnu Dexton, a developer and visual communication design s
 
 Live at **https://dxtnn.site**
 
+## Preview
+
+https://github.com/user-attachments/assets/52285630-f0ea-41ed-8d8c-8aaa35201df5
+
 ## What's in it
 
 **Terminal UI, two themes.** Every section is a window with a prompt line. Dark and light themes share one set of CSS variables, so components that draw their own colors (the belt, the badge strap, the footer ink) follow the theme without a second stylesheet.
