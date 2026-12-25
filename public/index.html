@@ -3,8 +3,130 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Website resmi Ibnu Dexton. Temukan proyek, pengalaman, dan profil lengkap Dexton di sini." />
+    <title>Ibnu Dexton (Dexton) | Personal Portfolio — dxtnn.site</title>
+    <meta
+      name="description"
+      content="Official portfolio of Muhammad Ibnu Dexton (Ibnu Dexton / Dexton) at dxtnn.site — Full-Stack Developer, Game Developer & UI/UX Designer from Tangerang."
+    />
+    <meta
+      name="keywords"
+      content="Ibnu Dexton, Dexton, Dexxton, Muhammad Ibnu Dexton, Muhammad Ibnu Dexton Alfathir, dxtnn, dxtnn.site, detonnn, Full-Stack Developer, UI/UX Designer, Game Developer, Portfolio"
+    />
+    <meta name="author" content="Muhammad Ibnu Dexton" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <link rel="canonical" href="https://dxtnn.site/" />
     <meta name="google-site-verification" content="google16d701d50158ebf5" />
+
+    <!-- Open Graph / Social -->
+    <meta property="og:type" content="profile" />
+    <meta property="og:site_name" content="dxtnn.site" />
+    <meta property="og:url" content="https://dxtnn.site/" />
+    <meta property="og:title" content="Ibnu Dexton (Dexton) | Personal Portfolio — dxtnn.site" />
+    <meta
+      property="og:description"
+      content="Official portfolio of Muhammad Ibnu Dexton (Ibnu Dexton / Dexton) — Full-Stack Developer, Game Developer & UI/UX Designer."
+    />
+    <meta property="og:image" content="https://dxtnn.site/android-chrome-512x512.png" />
+    <meta property="og:image:width" content="512" />
+    <meta property="og:image:height" content="512" />
+    <meta property="og:image:alt" content="dxtnn.site — Ibnu Dexton (Dexton) Personal Portfolio" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="id_ID" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Ibnu Dexton (Dexton) | Personal Portfolio — dxtnn.site" />
+    <meta
+      name="twitter:description"
+      content="Official portfolio of Muhammad Ibnu Dexton (Ibnu Dexton / Dexton) at dxtnn.site."
+    />
+    <meta name="twitter:image" content="https://dxtnn.site/android-chrome-512x512.png" />
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://dxtnn.site/#website",
+            "url": "https://dxtnn.site/",
+            "name": "dxtnn.site",
+            "alternateName": ["Ibnu Dexton", "Dexton", "Dexxton", "dxtnn"],
+            "description": "Official personal portfolio website of Muhammad Ibnu Dexton (Ibnu Dexton / Dexton).",
+            "inLanguage": ["en", "id"],
+            "publisher": {
+              "@id": "https://dxtnn.site/#person"
+            }
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://dxtnn.site/#webpage",
+            "url": "https://dxtnn.site/",
+            "name": "Ibnu Dexton (Dexton) | Personal Portfolio — dxtnn.site",
+            "isPartOf": {
+              "@id": "https://dxtnn.site/#website"
+            },
+            "mainEntity": {
+              "@id": "https://dxtnn.site/#person"
+            }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://dxtnn.site/#person",
+            "name": "Ibnu Dexton",
+            "givenName": "Muhammad Ibnu",
+            "familyName": "Dexton",
+            "alternateName": [
+              "Dexton",
+              "Dexxton",
+              "Muhammad Ibnu Dexton",
+              "Muhammad Ibnu Dexton Alfathir",
+              "dxtnn",
+              "detonnn"
+            ],
+            "url": "https://dxtnn.site/",
+            "mainEntityOfPage": "https://dxtnn.site/",
+            "image": "https://dxtnn.site/frontend/assets/img/Ibnu%20Dexton.jpg",
+            "jobTitle": "Full-Stack Developer, Game Developer & UI/UX Designer",
+            "description": "Software Engineer, Full-Stack Web Developer, Game Developer, and UI/UX Designer based in Ciledug, Kota Tangerang, Indonesia.",
+            "email": "mailto:ibnudexton@gmail.com",
+            "address": {
+              "@type": "PostalAddress",
+              "addressLocality": "Ciledug, Kota Tangerang",
+              "addressRegion": "Banten",
+              "addressCountry": "ID"
+            },
+            "alumniOf": [
+              {
+                "@type": "EducationalOrganization",
+                "name": "SMKN 5 Kota Tangerang"
+              },
+              {
+                "@type": "CollegeOrUniversity",
+                "name": "Pamulang University"
+              }
+            ],
+            "knowsAbout": [
+              "React",
+              "Next.js",
+              "Vue.js",
+              "Tailwind CSS",
+              "Node.js",
+              "UI/UX Design",
+              "Figma",
+              "Game Development",
+              "Roblox Studio"
+            ],
+            "sameAs": [
+              "https://github.com/detonnn",
+              "https://www.instagram.com/dxtnn_",
+              "https://www.tiktok.com/@dxtnn"
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="stylesheet" href="<%= BASE_URL %>frontend/assets/css/unicons-line.css" />
     <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="<%= BASE_URL %>favicon-32x32.png" />
@@ -87,7 +209,6 @@
         document.documentElement.classList.add("light-theme");
       }
     </script>
-    <title>Ibnu Dexton | Personal Portfolio</title>
   </head>
   <body>
     <script>
@@ -118,6 +239,26 @@
     </div>
 
     <div id="app"></div>
+    <noscript>
+      <main style="max-width:720px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>Muhammad Ibnu Dexton (Ibnu Dexton / Dexton) — dxtnn.site</h1>
+        <p>Official personal portfolio of Ibnu Dexton (also known as Dexton / dxtnn), a Full-Stack Web Developer, Game Developer, and UI/UX Designer based in Ciledug, Kota Tangerang, Indonesia.</p>
+        <h2>Projects</h2>
+        <ul>
+          <li><a href="https://github.com/detonnn/Nuvora">Nuvora — Desktop Web Browser</a></li>
+          <li><a href="https://dxtnn.site/pet-heist.html">Pet Heist — Roblox Game</a></li>
+          <li><a href="https://github.com/detonnn/Bot-telegram">Infrastructure &amp; Telegram Ops Bot (9Router)</a></li>
+        </ul>
+        <h2>Links</h2>
+        <ul>
+          <li>Website: <a href="https://dxtnn.site/">https://dxtnn.site/</a></li>
+          <li>GitHub: <a href="https://github.com/detonnn">github.com/detonnn</a></li>
+          <li>Instagram: <a href="https://www.instagram.com/dxtnn_">@dxtnn_</a></li>
+          <li>TikTok: <a href="https://www.tiktok.com/@dxtnn">@dxtnn</a></li>
+          <li>Email: <a href="mailto:ibnudexton@gmail.com">ibnudexton@gmail.com</a></li>
+        </ul>
+      </main>
+    </noscript>
 
     <script>
       (function () {
