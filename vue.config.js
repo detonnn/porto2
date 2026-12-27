@@ -2,6 +2,11 @@ const { defineConfig } = require('@vue/cli-service')
 module.exports = defineConfig({
   transpileDependencies: [],
   productionSourceMap: false,
+  configureWebpack: {
+    optimization: {
+      runtimeChunk: 'single'
+    }
+  },
   devServer: {
     setupMiddlewares (middlewares, devServer) {
       const mount = (route, load) => {

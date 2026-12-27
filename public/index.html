@@ -15,7 +15,6 @@
     <meta name="author" content="Muhammad Ibnu Dexton" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <link rel="canonical" href="https://dxtnn.site/" />
-    <meta name="google-site-verification" content="google16d701d50158ebf5" />
 
     <!-- Open Graph / Social -->
     <meta property="og:type" content="profile" />
@@ -127,7 +126,15 @@
         ]
       }
     </script>
-    <link rel="stylesheet" href="<%= BASE_URL %>frontend/assets/css/unicons-line.css" />
+    <link
+      rel="preload"
+      as="style"
+      href="<%= BASE_URL %>frontend/assets/css/unicons-line.css"
+      onload="this.onload=null;this.rel='stylesheet'"
+    />
+    <noscript>
+      <link rel="stylesheet" href="<%= BASE_URL %>frontend/assets/css/unicons-line.css" />
+    </noscript>
     <link rel="apple-touch-icon" sizes="180x180" href="<%= BASE_URL %>apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="<%= BASE_URL %>favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="<%= BASE_URL %>favicon-16x16.png" />
@@ -180,7 +187,7 @@
       .hello-path {
         stroke-dasharray: 2000;
         stroke-dashoffset: 2000;
-        animation: drawPath 3.2s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        animation: drawPath 1.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
         opacity: 0;
       }
       .ello-path {
@@ -242,14 +249,25 @@
     <noscript>
       <main style="max-width:720px;margin:2rem auto;padding:1rem;font-family:system-ui,sans-serif;line-height:1.6;">
         <h1>Muhammad Ibnu Dexton (Ibnu Dexton / Dexton) — dxtnn.site</h1>
-        <p>Official personal portfolio of Ibnu Dexton (also known as Dexton / dxtnn), a Full-Stack Web Developer, Game Developer, and UI/UX Designer based in Ciledug, Kota Tangerang, Indonesia.</p>
+        <p>Official personal portfolio of <strong>Ibnu Dexton</strong> (full name: <strong>Muhammad Ibnu Dexton Alfathir</strong>, also known as <strong>Dexton</strong>, <strong>dxtnn</strong>, and <strong>detonnn</strong>) — a Software Engineer, Full-Stack Web Developer, Game Developer, and UI/UX Designer based in Ciledug, Kota Tangerang, Indonesia.</p>
+        <h2>Core Skills</h2>
+        <p>React, Next.js, Vue.js, Tailwind CSS, CSS, Node.js, PHP, Python, Java, C++, Docker, Postman, GitHub, Figma, Adobe Illustrator, Photoshop, CorelDRAW, and Roblox Studio.</p>
+        <h2>Education &amp; Experience</h2>
+        <ul>
+          <li>Informatics Engineering — Pamulang University (2026–present)</li>
+          <li>SMKN 5 Kota Tangerang (2022–2025)</li>
+          <li>SMPN 14 Kota Tangerang (2019–2022)</li>
+          <li>Freelance Video Editor (EVOS), Game Developer, Internship at DISPORA &amp; Azka Group</li>
+        </ul>
         <h2>Projects</h2>
         <ul>
           <li><a href="https://github.com/detonnn/Nuvora">Nuvora — Desktop Web Browser</a></li>
+          <li><a href="https://atticsstd.vercel.app/">attics.std — Streetwear Brand</a></li>
           <li><a href="https://dxtnn.site/pet-heist.html">Pet Heist — Roblox Game</a></li>
+          <li><a href="https://ngemakalah.vercel.app/">Ngemakalah — Instant Makalah Maker</a></li>
           <li><a href="https://github.com/detonnn/Bot-telegram">Infrastructure &amp; Telegram Ops Bot (9Router)</a></li>
         </ul>
-        <h2>Links</h2>
+        <h2>Official Links</h2>
         <ul>
           <li>Website: <a href="https://dxtnn.site/">https://dxtnn.site/</a></li>
           <li>GitHub: <a href="https://github.com/detonnn">github.com/detonnn</a></li>
@@ -263,7 +281,7 @@
     <script>
       (function () {
         var t0 = Date.now(),
-          min = 3200;
+          min = 1800;
         // everything behind the hello screen stays a skeleton (no fetches, no animations) until this fires
         window.onSiteReady = function (cb) {
           if (window.__siteReady) cb();
@@ -277,19 +295,19 @@
           window.dispatchEvent(new Event("site:ready"));
           var a = document.getElementById("app");
           if (a) a.classList.add("is-ready");
-          el.style.transition = "opacity .5s ease";
+          el.style.transition = "opacity .45s ease";
           el.style.opacity = "0";
           setTimeout(function () {
             el.style.display = "none";
-          }, 500);
+          }, 450);
         }
         window.addEventListener("load", function () {
           setTimeout(hide, Math.max(0, min - (Date.now() - t0)));
         });
-        setTimeout(hide, min + 2500);
+        setTimeout(hide, min + 1500);
       })();
     </script>
-    <script src="./frontend/assets/js/lenis.min.js"></script>
-    <script src="./frontend/assets/js/main.js"></script>
+    <script src="./frontend/assets/js/lenis.min.js" defer></script>
+    <script src="./frontend/assets/js/main.js" defer></script>
   </body>
 </html>

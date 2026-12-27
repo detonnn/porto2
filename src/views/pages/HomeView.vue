@@ -19,7 +19,8 @@
                                 <p class="hero-line"><span class="prompt"><span class="user">visitor</span><span class="at">@</span><span class="host">portfolio</span><span class="sym">:</span><span class="path">~</span><span class="sym">$</span></span> <span id="hero-cmd" class="cmd" :data-cmd="profile.heroCommand"></span><span class="cursor" id="hero-cursor"></span></p>
                                 <div class="hero-output" id="hero-output" style="visibility:hidden">
                                     <h1 class="home__title">Hi, I'm
-                                        <span class="accent hero-name-hover">
+                                        <span class="sr-only">{{ profile.name }} ({{ profile.fullName }})</span>
+                                        <span class="accent hero-name-hover" aria-hidden="true">
                                             <span class="name-short">
                                                 <span class="name-word" v-for="(word, wi) in shortNameWords" :key="'s-' + wi">
                                                     <span
@@ -258,5 +259,16 @@ export default {
 }
 @media (pointer: coarse) {
     .home__arrow-canvas { display: none; }
+}
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 </style>
