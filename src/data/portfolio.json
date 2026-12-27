@@ -472,6 +472,10 @@
         "label": "Explore",
         "links": [
           {
+            "label": "dexton",
+            "href": "/dexton"
+          },
+          {
             "label": "services",
             "href": "#services"
           },

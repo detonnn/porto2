@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/dexton",
+      "destination": "/dexton.html"
+    }
+  ],
   "redirects": [
     {
       "source": "/:path*",
